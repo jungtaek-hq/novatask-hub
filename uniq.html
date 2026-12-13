@@ -50,7 +50,9 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
 <style>#pwa{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:10px;background:#13243e;color:#fff;border:1px solid #bfa067;border-radius:10px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.28);font-size:13px;line-height:1.45}
 #pwa img{width:36px;height:36px;border-radius:8px;flex:0 0 auto}#pwa .t{flex:1;min-width:0}#pwa b{color:#e4c58a}
 #pwa .go{background:#bfa067;color:#13243e;border-radius:6px;padding:6px 10px;font-weight:700;white-space:nowrap}#pwa .x{color:#c9d3e2;font-size:18px;padding:0 4px}
-@media (min-width:721px){#pwa{left:auto;width:360px}}</style>
+@media (min-width:721px){#pwa{left:auto;width:360px}}
+.happ .apw{display:flex;gap:14px;align-items:flex-start;margin:4px 0 10px}.happ .apw img{border-radius:14px;flex:0 0 auto}.happ .apd{margin:0 0 8px}.happ .apon{margin:0;color:var(--ok);font-weight:700}
+.happ .apgo{background:#13243e;color:#fff;border:1px solid #bfa067;border-radius:6px;padding:8px 16px;font-weight:700}.happ .aps{margin:0;padding-left:20px;color:var(--mute);font-size:13px}.happ .aps li{margin:3px 0}.happ .aps b{color:var(--ink)}</style>
 </head><body>
 <div class="top"><div class="in"><div><small>NOVATASK · 신산업·산학 정보 허브</small><h1><a href="./#home">New Industry & Campus Intelligence</a></h1>
 <div class="meta">QS · THE · CWUR · EduRank 원문 순위 · 갱신 2026-12-13 15:57+09:00</div></div>
@@ -68,6 +70,11 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
 <script>(()=>{
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 const solo=matchMedia("(display-mode: standalone)").matches||navigator.standalone, K="novahub-pwa-hide";
+let ev=null;
+const sync=()=>{document.querySelectorAll(".happ .apon").forEach(e=>e.hidden=!solo);document.querySelectorAll("[data-pwa-install]").forEach(e=>e.hidden=solo||!ev);};
+new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});addEventListener("load",sync);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-pwa-install]");if(!b||!ev)return;ev.prompt();try{await ev.userChoice}catch(x){}ev=null;sync();});
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;sync();});
 if(solo) return;
 try{const h=+localStorage.getItem(K)||0; if(Date.now()-h<14*864e5) return;}catch(e){}
 const box=document.getElementById("pwa"), t=box.querySelector(".t"), go=box.querySelector(".go");
@@ -75,10 +82,9 @@ const hide=()=>{box.style.display="none";try{localStorage.setItem(K,Date.now())}
 box.querySelector(".x").onclick=hide;
 const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 const mobile=ios||/Android/.test(ua);
-let ev=null;
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;
+addEventListener("beforeinstallprompt",()=>{
   t.innerHTML="<b>노바허브 앱</b>으로 설치하면 홈 화면에서 바로 열립니다.";go.hidden=false;box.style.display="flex";});
-go.onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;box.style.display="none";};
+go.onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;sync();box.style.display="none";};
 addEventListener("appinstalled",()=>{box.style.display="none"});
 if(ios&&mobile){setTimeout(()=>{if(ev)return;
   const safari=!/CriOS|FxiOS|EdgiOS|KAKAOTALK|NAVER|Instagram|FBAN/.test(ua);
