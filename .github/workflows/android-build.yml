@@ -1,0 +1,31 @@
+name: android-build
+on:
+  push:
+    branches: [claude/project-thread-d69pbi]
+    paths: ['android/**', '.github/workflows/android-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - name: Build unsigned release bundle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          yes | sdkmanager --licenses >/dev/null || true
+          ./gradlew --no-daemon bundleRelease
+      - name: Commit unsigned AAB back to branch
+        run: |
+          mkdir -p build-output
+          cp android/app/build/outputs/bundle/release/app-release.aab build-output/app-release-unsigned.aab
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add build-output
+          git commit -m "build: unsigned AAB for ${GITHUB_SHA::7} [skip ci]"
+          git push

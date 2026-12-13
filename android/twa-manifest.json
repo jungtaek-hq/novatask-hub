@@ -1,0 +1,54 @@
+{
+  "packageId": "kr.co.novatask.app",
+  "host": "novatask.co.kr",
+  "name": "노바태스크 - 신산업·산학 정보",
+  "launcherName": "노바태스크",
+  "display": "standalone",
+  "themeColor": "#13243E",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#F3F5F9",
+  "enableNotifications": false,
+  "startUrl": "/?app=1",
+  "iconUrl": "https://novatask.co.kr/icon-512.png",
+  "maskableIconUrl": "https://novatask.co.kr/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload-keystore.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "UNIQ 대학경쟁력",
+      "shortName": "UNIQ 대학경쟁력",
+      "url": "https://novatask.co.kr/uniq.html",
+      "chosenIconUrl": "https://novatask.co.kr/icon-192.png"
+    }
+  ],
+  "generatorApp": "unknown",
+  "webManifestUrl": "https://novatask.co.kr/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://novatask.co.kr/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}
