@@ -1,0 +1,43 @@
+{
+ "name": "노바태스크 신산업·산학 정보 허브",
+ "short_name": "노바허브",
+ "description": "신산업·산학 뉴스·공고·취창업·대학경쟁력을 한곳에서",
+ "lang": "ko",
+ "start_url": "./?app=1",
+ "scope": "./",
+ "id": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f3f5f9",
+ "theme_color": "#13243e",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "UNIQ 대학경쟁력",
+   "url": "./uniq.html",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}
