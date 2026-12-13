@@ -13,12 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
       - name: Build unsigned release bundle
         working-directory: android
         run: |
           chmod +x gradlew
-          yes | sdkmanager --licenses >/dev/null || true
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           ./gradlew --no-daemon bundleRelease
       - name: Commit unsigned AAB back to branch
         run: |
