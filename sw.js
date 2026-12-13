@@ -1,5 +1,5 @@
-// 노바허브 서비스워커 (자동 생성, build 202612131557)
-const C = "novahub-202612131557", PAGES = ["./", "./index.html", "./uniq.html"];
+// 노바허브 서비스워커 (자동 생성, build 202612131604)
+const C = "novahub-202612131604", PAGES = ["./", "./index.html", "./uniq.html"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(PAGES).catch(() => {}))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
