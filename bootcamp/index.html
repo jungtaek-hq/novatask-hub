@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>nova/task — Bootcamp Archive</title>
+  <title>nova/task — KNU 로봇 부트캠프 아카이브</title>
   <style>
     :root {
       --bg: #FAF7F7;
@@ -28,7 +28,7 @@
       line-height: 1.65;
     }
 
-    /* Sticky Minimal Header — KNU Crimson Brand Bar */
+    /* Sticky Minimal Header — KNU Crimson Brand Bar (1200px Unified Rail) */
     .header {
       position: sticky;
       top: 0;
@@ -38,13 +38,14 @@
     .boot-rail { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 28px); }
     .boot-box { background: var(--accent); }
     .header-inner {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 14px 20px;
+      max-width: none;
+      margin: 0;
+      padding: 13px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
     }
     .brand-wrap {
       display: flex;
@@ -67,8 +68,6 @@
       color: #F8E7EA;
     }
 
-    .header-inner { max-width: none !important; margin: 0 !important; padding: 13px 28px !important; }
-    .notice-inner { max-width: 1200px !important; }
     .mast-subbar { background: #5B0F1E; border-bottom: 1px solid rgba(255,255,255,0.14); }
     .mast-subbar-in {
       padding: 8px 28px;
@@ -87,17 +86,17 @@
     .bnav a.on { color: #F4D37B; font-weight: 800; }
 
     .btn-subscribe {
-      background: #FFFFFF;
-      color: var(--accent-dark);
-      font-size: 12.5px;
+      background: transparent;
+      color: #F4D37B;
+      font-size: 12px;
       font-weight: 800;
       text-decoration: none;
-      padding: 7px 15px;
-      border-radius: 999px;
-      border: 1px solid var(--gold);
-      transition: transform 0.12s ease, opacity 0.12s ease;
+      padding: 5px 12px;
+      border-radius: 2px;
+      border: 1px solid rgba(255,255,255,0.48);
+      transition: transform 0.12s ease, opacity 0.12s ease, background 0.12s ease;
     }
-    .btn-subscribe:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-subscribe:hover { opacity: 0.95; background: rgba(255,255,255,0.08); transform: translateY(-1px); }
 
     /* Notice Strip (High-Contrast on Deep Crimson) */
     .notice-bar {
@@ -108,8 +107,6 @@
     }
     .notice-box { background: #3E0A14; padding: 9px 28px; }
     .notice-inner {
-      max-width: 780px;
-      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -134,15 +131,30 @@
       white-space: nowrap;
     }
 
-    /* Main Layout */
+    /* Main 1200px Unified Container & 68:32 Two-Column Editorial Grid */
     .wrap {
-      max-width: 780px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 40px 20px 72px 20px;
+      padding: 32px clamp(16px, 3vw, 28px) 72px;
     }
+    .boot-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 68fr) minmax(300px, 32fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .boot-main { min-width: 0; }
+    .boot-side {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Intro */
     .intro {
-      margin-bottom: 30px;
-      padding-bottom: 24px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
       border-bottom: 1px solid var(--line);
     }
     .beta-pill {
@@ -155,18 +167,18 @@
       border: 1px solid #F0C4CC;
       padding: 3px 10px;
       border-radius: 999px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .intro h1 {
       margin: 0 0 8px 0;
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 900;
       letter-spacing: -0.8px;
       line-height: 1.25;
     }
     .intro p {
       margin: 0;
-      font-size: 15px;
+      font-size: 14.5px;
       color: var(--muted);
     }
 
@@ -175,7 +187,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      margin-bottom: 28px;
+      margin-bottom: 22px;
     }
     .search-row {
       display: flex;
@@ -246,20 +258,20 @@
     .issue-list {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 15px;
     }
     .issue-card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 22px 24px;
+      padding: 20px 22px;
       cursor: pointer;
       transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
     .issue-card:hover {
-      border-color: #94A3B8;
+      border-color: var(--accent);
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 8px 24px rgba(122, 22, 40, 0.07);
     }
     .issue-meta {
       display: flex;
@@ -278,7 +290,7 @@
     }
     .issue-title {
       margin: 0 0 8px 0;
-      font-size: 19px;
+      font-size: 18.5px;
       font-weight: 800;
       letter-spacing: -0.4px;
       color: var(--ink);
@@ -298,7 +310,7 @@
       font-size: 11.5px;
       font-weight: 600;
       color: var(--muted);
-      background: #F1F5F9;
+      background: #F6F1F2;
       padding: 3px 9px;
       border-radius: 4px;
     }
@@ -311,11 +323,11 @@
 
     /* Compact Slim Subscribe Bar */
     .sub-box {
-      margin-top: 28px;
+      margin-top: 24px;
       background: var(--accent);
       color: #FFFFFF;
       border-radius: 10px;
-      padding: 14px 20px;
+      padding: 15px 20px;
       border-bottom: 3px solid var(--gold);
       display: flex;
       align-items: center;
@@ -335,12 +347,205 @@
       border-radius: 6px;
       white-space: nowrap;
     }
+    .btn-gold:hover { opacity: 0.92; }
 
-    /* Footer */
+    /* Right Sidebar Cards */
+    .side-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .official-photo-link {
+      display: block;
+      position: relative;
+      background: #1B1517;
+      overflow: hidden;
+      aspect-ratio: 4 / 3.3;
+    }
+    .official-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .official-photo-link:hover .official-photo { transform: scale(1.03); }
+    .official-body {
+      padding: 16px 18px 18px;
+      border-top: 3px solid var(--accent);
+    }
+    .official-kicker {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+    .official-title {
+      margin: 0 0 6px 0;
+      font-size: 16.5px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .official-desc {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+    .btn-official {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      background: var(--accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border-bottom: 2px solid var(--gold);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .btn-official:hover { background: var(--accent-dark); transform: translateY(-1px); }
+
+    .side-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #FCF9F9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .side-head-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .side-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.3px;
+    }
+    .side-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #F0C4CC;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .side-more {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .side-more:hover { text-decoration: underline; }
+
+    .side-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .side-item {
+      display: block;
+      padding: 12px 16px;
+      border-bottom: 1px solid #F1E6E9;
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.12s ease;
+    }
+    .side-item:last-child { border-bottom: none; }
+    .side-item:hover { background: #FDF7F8; }
+    .side-item.pinned {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
+    .side-item.pinned:hover { background: #FAE7EB; }
+    .side-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .side-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: #F1E9EB;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .side-tag.dg {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .side-tag.knu {
+      background: var(--gold);
+      color: var(--accent-dark);
+    }
+    .side-dl {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .side-dl.urgent { color: #B91C1C; }
+    .side-item-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .side-item-sub {
+      margin: 3px 0 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .side-foot {
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+      background: #FCF9F9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .side-foot a {
+      color: var(--accent);
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .side-foot a:hover { text-decoration: underline; }
+
+    /* Footer (1200px Unified Rail) */
     footer {
-      max-width: 780px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 20px 20px 44px 20px;
+      padding: 20px clamp(16px, 3vw, 28px) 44px;
       border-top: 1px solid var(--line);
       font-size: 12.5px;
       color: var(--muted);
@@ -401,7 +606,19 @@
     .reader-section li { margin-bottom: 6px; font-size: 14.5px; color: var(--ink-2); }
     .source-cap { font-size: 12px; color: var(--muted); margin-top: 10px; }
 
+    @media (max-width: 960px) {
+      .boot-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .official-photo-link {
+        aspect-ratio: 16 / 9;
+      }
+    }
     @media (max-width: 600px) {
+      .header-inner { padding: 12px 16px; }
+      .mast-subbar-in { padding: 8px 16px; }
+      .notice-box { padding: 9px 16px; }
       .brand { font-size: 24px; }
       .sub-brand { display: none; }
       .intro h1 { font-size: 23px; }
@@ -414,35 +631,35 @@
 </head>
 <body>
 
-  <!-- Top Minimal Bar (Unified 2-tier Masthead in KNU Crimson inside rail) -->
+  <!-- Top Minimal Bar (Unified 2-tier Masthead in KNU Crimson inside 1200px rail) -->
   <header class="header">
     <div class="boot-rail"><div class="boot-box">
-    <div class="header-inner" style="border-bottom:1px solid rgba(255,255,255,0.14)">
-      <a class="brand-wrap" href="../index.html">
-        <span class="brand">nova<span>/</span>task</span>
-        <span class="sub-brand">KNU BOOTCAMP ARCHIVE</span>
-      </a>
-      <a class="btn-subscribe" href="https://page.stibee.com/subscriptions/537416?groupIds=541642" target="_blank" rel="noopener" style="background:transparent;color:#F4D37B;border:1px solid rgba(255,255,255,0.48);border-radius:2px;padding:5px 12px;font-size:12px">
-        부트캠프 구독 →
-      </a>
-    </div>
-    <div class="mast-subbar">
-      <div class="mast-subbar-in">
-        <ul class="bnav">
-          <li><a href="../index.html#home">대문</a></li>
-          <li><a href="../index.html#hub">정보허브</a></li>
-          <li><a href="../uniq.html">대학경쟁력</a></li>
-          <li><a href="index.html" class="on">부트캠프</a></li>
-          <li><a href="../index.html#intl">유학생</a></li>
-        </ul>
+      <div class="header-inner">
+        <a class="brand-wrap" href="../index.html">
+          <span class="brand">nova<span>/</span>task</span>
+          <span class="sub-brand">KNU BOOTCAMP ARCHIVE</span>
+        </a>
+        <a class="btn-subscribe" href="https://page.stibee.com/subscriptions/537416?groupIds=541642" target="_blank" rel="noopener">
+          부트캠프 구독 →
+        </a>
       </div>
-    </div>
+      <div class="mast-subbar">
+        <div class="mast-subbar-in">
+          <ul class="bnav">
+            <li><a href="../index.html#home">대문</a></li>
+            <li><a href="../index.html#hub">정보허브</a></li>
+            <li><a href="../uniq.html">대학경쟁력</a></li>
+            <li><a href="index.html" class="on">부트캠프</a></li>
+            <li><a href="../index.html#intl">유학생</a></li>
+          </ul>
+        </div>
+      </div>
     </div></div>
   </header>
 
   <!-- Single-Line Important Notice Strip -->
   <div class="notice-bar">
-    <div class="boot-rail"><div class="notice-box"><div class="notice-inner" style="max-width:none">
+    <div class="boot-rail"><div class="notice-box"><div class="notice-inner">
       <div>
         <span class="notice-badge">NOTICE</span>
         매주 월요일 발행 · <strong>2026년 05호</strong>부터 KNU 부트캠프 주간 브리프 아카이브가 연동됩니다.
@@ -451,48 +668,109 @@
     </div></div></div>
   </div>
 
-  <!-- Main Container -->
+  <!-- Main 1200px Container (68:32 Editorial Grid) -->
   <main class="wrap">
-    <section class="intro">
-      <span class="beta-pill">KNU ROBOT BOOTCAMP · 매주 월요일 발행</span>
-      <h1>주간 부트캠프 브리프 아카이브</h1>
-      <p>로봇·첨단산업 부트캠프 특강·실습·제출 일정 안내, 산학·현장실습 공고, 면접용 산업 인사이트를 한곳에서 검색하고 열람하세요.</p>
-    </section>
+    <div class="boot-layout">
 
-    <!-- Search, Month Archive Selector & Category Filter -->
-    <section class="controls">
-      <div class="search-row">
-        <input id="searchInput" class="search-box" type="search" placeholder="키워드 검색 (예: ROS2, 인턴십, 피지컬 AI, IRIS, 일정)..." />
-        <select id="monthSelect" class="month-select" aria-label="발행 월 선택"></select>
-        <button id="btnPrevMonth" class="btn-prev-month" type="button">◀ 전월호 보기</button>
-      </div>
-      <div class="chips" id="filterChips">
-        <button class="chip active" data-cat="all">전체</button>
-        <button class="chip" data-cat="브리프">주간 브리프</button>
-        <button class="chip" data-cat="공지">공지 · 일정</button>
-        <button class="chip" data-cat="채용">채용 · 인턴</button>
-        <button class="chip" data-cat="인사이트">산업 인사이트</button>
-      </div>
-    </section>
+      <!-- Left Column (68%): Weekly Brief Archive -->
+      <div class="boot-main">
+        <section class="intro">
+          <span class="beta-pill">KNU ROBOT BOOTCAMP · 매주 월요일 발행</span>
+          <h1>주간 부트캠프 브리프 아카이브</h1>
+          <p>로봇·첨단산업 부트캠프 특강·실습·제출 일정 안내, 산학·현장실습 공고, 면접용 산업 인사이트를 한곳에서 검색하고 열람하세요.</p>
+        </section>
 
-    <!-- Archive List -->
-    <section id="issueList" class="issue-list"></section>
+        <!-- Search, Month Archive Selector & Category Filter -->
+        <section class="controls">
+          <div class="search-row">
+            <input id="searchInput" class="search-box" type="search" placeholder="키워드 검색 (예: ROS2, 인턴십, 피지컬 AI, IRIS, 일정)..." />
+            <select id="monthSelect" class="month-select" aria-label="발행 월 선택"></select>
+            <button id="btnPrevMonth" class="btn-prev-month" type="button">◀ 전월호 보기</button>
+          </div>
+          <div class="chips" id="filterChips">
+            <button class="chip active" data-cat="all">전체</button>
+            <button class="chip" data-cat="브리프">주간 브리프</button>
+            <button class="chip" data-cat="공지">공지 · 일정</button>
+            <button class="chip" data-cat="채용">채용 · 인턴</button>
+            <button class="chip" data-cat="인사이트">산업 인사이트</button>
+          </div>
+        </section>
 
-    <!-- Subscribe CTA -->
-    <section class="sub-box">
-      <div>
-        <h2>매주 월요일 아침, 이메일로 가장 먼저 받아보세요</h2>
-        <p>웹에 올라오는 모든 주간 일정·산학 기회·로봇AI 인사이트를 놓치지 않게 보내드립니다.</p>
+        <!-- Archive List -->
+        <section id="issueList" class="issue-list"></section>
+
+        <!-- Subscribe CTA -->
+        <section class="sub-box">
+          <div>
+            <h2>매주 월요일 아침, 이메일로 가장 먼저 받아보세요</h2>
+            <p>웹에 올라오는 모든 주간 일정·산학 기회·로봇AI 인사이트를 놓치지 않게 보내드립니다.</p>
+          </div>
+          <a class="btn-gold" href="https://page.stibee.com/subscriptions/537416?groupIds=541642" target="_blank" rel="noopener">
+            무료 구독 신청 →
+          </a>
+        </section>
       </div>
-      <a class="btn-gold" href="https://page.stibee.com/subscriptions/537416?groupIds=541642" target="_blank" rel="noopener">
-        무료 구독 신청 →
-      </a>
-    </section>
+
+      <!-- Right Column (32%): Official Bootcamp Portal, Robot Careers, Field Training -->
+      <aside class="boot-side" aria-label="부트캠프 공식 페이지·채용·현장실습">
+
+        <!-- 1. Official KNU Robotics Bootcamp Portal Card -->
+        <section class="side-card">
+          <a class="official-photo-link" href="https://robotics.knu.ac.kr/" target="_blank" rel="noopener" aria-label="경북대학교 로봇 부트캠프 공식 홈페이지로 이동">
+            <img class="official-photo" src="knu-robot.jpg" alt="경북대학교 로봇 부트캠프 산업용 로봇팔 실습 현장" loading="eager" />
+          </a>
+          <div class="official-body">
+            <span class="official-kicker">KNU OFFICIAL PORTAL</span>
+            <h2 class="official-title">경북대학교 로봇 부트캠프</h2>
+            <p class="official-desc">교육과정·수강신청·장학 혜택·산학 프로젝트 공식 공고는 경북대 로봇 부트캠프 원페이지에서 바로 확인하세요.</p>
+            <a class="btn-official" href="https://robotics.knu.ac.kr/" target="_blank" rel="noopener">
+              부트캠프 공식 홈페이지 바로가기 ↗
+            </a>
+          </div>
+        </section>
+
+        <!-- 2. Robot / AI Careers Card -->
+        <section class="side-card">
+          <div class="side-head">
+            <div class="side-head-left">
+              <h2 class="side-title">로봇 · AI 채용</h2>
+              <span class="side-pill">LIVE</span>
+            </div>
+            <a class="side-more" href="../index.html#hub">전체보기 →</a>
+          </div>
+          <div id="sideJobsList" class="side-list"></div>
+          <div class="side-foot">
+            <span id="sideJobsMeta">정보허브 실시간 연동</span>
+            <a href="../index.html#hub">채용 허브 이동 →</a>
+          </div>
+        </section>
+
+        <!-- 3. Field Training & Internship Card -->
+        <section class="side-card">
+          <div class="side-head">
+            <div class="side-head-left">
+              <h2 class="side-title">현장실습 · 인턴십</h2>
+              <span class="side-pill">산학연계</span>
+            </div>
+            <a class="side-more" href="https://robotics.knu.ac.kr/" target="_blank" rel="noopener">공식 안내 ↗</a>
+          </div>
+          <div id="sideInternList" class="side-list"></div>
+          <div class="side-foot">
+            <span>대경권·전국 인턴 · 신입</span>
+            <a href="../index.html#hub">더 보기 →</a>
+          </div>
+        </section>
+
+      </aside>
+    </div>
   </main>
 
   <footer>
-    <div><strong style="color:#0F172A;">nova<span style="color:#C9A227;">/</span>task</strong> · Bootcamp Weekly Archive</div>
-    <div>문의: <a href="mailto:desk@novatask.co.kr" style="color:#475569;text-decoration:none;">desk@novatask.co.kr</a></div>
+    <div><strong style="color:#1F1619;">nova<span style="color:#C9A227;">/</span>task</strong> · KNU Bootcamp Weekly Archive</div>
+    <div>
+      <a href="https://robotics.knu.ac.kr/" target="_blank" rel="noopener" style="color:#7A1628;font-weight:700;text-decoration:none;margin-right:14px;">KNU 로봇 부트캠프 ↗</a>
+      문의: <a href="mailto:desk@novatask.co.kr" style="color:#475569;text-decoration:none;">desk@novatask.co.kr</a>
+    </div>
   </footer>
 
   <!-- Clean Reader Modal -->
@@ -509,6 +787,8 @@
     </article>
   </div>
 
+  <!-- Live Hub Data for Sidebar Careers & Internships -->
+  <script src="../data/hub_data.js"></script>
   <script>
     // =========================================================================
     // 매주 월요일 이 ISSUES 배열 맨 위에 새 호(객체 1개)만 추가하면
@@ -595,6 +875,15 @@
       }
     ];
 
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     let activeCat = "all";
     let activeMonth = "all";
     const listEl = document.getElementById("issueList");
@@ -633,13 +922,13 @@
       listEl.innerHTML = filtered.map(item => `
         <article class="issue-card" onclick="openReader('${item.id}')">
           <div class="issue-meta">
-            <span class="issue-vol">${item.vol}</span>
-            <span>${item.date} · ⏱ ${item.readTime}</span>
+            <span class="issue-vol">${esc(item.vol)}</span>
+            <span>${esc(item.date)} · ⏱ ${esc(item.readTime)}</span>
           </div>
-          <h2 class="issue-title">${item.title}</h2>
-          <p class="issue-excerpt">${item.excerpt}</p>
+          <h2 class="issue-title">${esc(item.title)}</h2>
+          <p class="issue-excerpt">${esc(item.excerpt)}</p>
           <div class="issue-tags">
-            ${item.tags.map(t => `<span class="tag">#${t}</span>`).join("")}
+            ${item.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join("")}
           </div>
         </article>
       `).join("");
@@ -650,28 +939,28 @@
       if (!item) return;
       document.getElementById("readerVol").textContent = `${item.vol} · ${item.date}`;
       document.getElementById("readerBody").innerHTML = `
-        <h2>${item.title}</h2>
-        <p style="color:#475569;font-size:14.5px;">${item.excerpt}</p>
+        <h2>${esc(item.title)}</h2>
+        <p style="color:#475569;font-size:14.5px;">${esc(item.excerpt)}</p>
 
         <div class="reader-section">
           <h3>📌 이번 주 핵심 체크리스트</h3>
-          <ul>${item.checklist.map(x => `<li>${x}</li>`).join("")}</ul>
+          <ul>${item.checklist.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
         </div>
 
         <div class="reader-section">
           <h3>🗓️ 주간 일정 · 행사</h3>
-          <ul>${item.schedule.map(x => `<li>${x}</li>`).join("")}</ul>
+          <ul>${item.schedule.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
         </div>
 
         <div class="reader-section">
           <h3>🚀 선별된 산학 · 인턴 · 공모전 기회</h3>
-          <ul>${item.opportunities.map(x => `<li>${x}</li>`).join("")}</ul>
+          <ul>${item.opportunities.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
         </div>
 
         <div class="reader-section">
-          <h3>💡 ${item.insightTitle}</h3>
-          <p style="font-size:14.5px;color:#334155;line-height:1.8;">${item.insightBody}</p>
-          <div class="source-cap">${item.source}</div>
+          <h3>💡 ${esc(item.insightTitle)}</h3>
+          <p style="font-size:14.5px;color:#334155;line-height:1.8;">${esc(item.insightBody)}</p>
+          <div class="source-cap">${esc(item.source)}</div>
         </div>
       `;
       document.getElementById("readerModal").classList.add("open");
@@ -681,6 +970,196 @@
     function closeReader() {
       document.getElementById("readerModal").classList.remove("open");
       document.body.style.overflow = "";
+    }
+
+    // =========================================================================
+    // Right Sidebar Live Renderer (hub_data.js 연동: 로봇·AI 채용 + 현장실습·인턴십)
+    // =========================================================================
+    function parseDeadline(dl) {
+      if (!dl) return null;
+      const m = String(dl).match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    }
+
+    function fmtDeadline(dl) {
+      const d = parseDeadline(dl);
+      if (!d) return { text: dl ? String(dl) : "상시", urgent: false, diff: 999 };
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diff = Math.round((d - today) / 86400000);
+      const mmdd = `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+      if (diff < 0) return { text: "마감", urgent: false, diff };
+      if (diff === 0) return { text: "오늘 마감", urgent: true, diff };
+      if (diff <= 5) return { text: `D-${diff} (${mmdd})`, urgent: true, diff };
+      return { text: `~${mmdd}`, urgent: false, diff };
+    }
+
+    function renderSidebars() {
+      const D = window.__HUB_DATA__ || {};
+      const jobsEl = document.getElementById("sideJobsList");
+      const internEl = document.getElementById("sideInternList");
+      const jobsMetaEl = document.getElementById("sideJobsMeta");
+
+      if (D.meta && D.meta.jobs_issue) {
+        jobsMetaEl.textContent = `기준일 ${D.meta.jobs_issue}`;
+      }
+
+      // 1) 로봇 · AI 채용 수집 (대구·경북 우선 + 전국 휴머노이드/로봇)
+      const jobPool = [];
+      const seenJob = new Set();
+      function pushJob(item, priority) {
+        if (!item || !item.title || !item.url) return;
+        const key = (item.url || "") + "|" + item.title.trim();
+        if (seenJob.has(key) || seenJob.has(item.title.trim())) return;
+        const dlInfo = fmtDeadline(item.deadline);
+        if (dlInfo.diff < 0) return;
+        seenJob.add(key);
+        seenJob.add(item.title.trim());
+        jobPool.push({
+          title: item.title,
+          url: item.url,
+          tag: item.tagLabel || item.org || "로봇·AI",
+          isDg: !!item.isDg,
+          sub: item.sub || "",
+          dlInfo,
+          priority
+        });
+      }
+
+      // lnotices 중 채용 공고 (freehire / saramin)
+      (D.lnotices || []).forEach(n => {
+        const u = String(n.url || "");
+        if (!/freehire\.me|saramin\.co\.kr|hibrain\.net|alio\.go\.kr/.test(u)) return;
+        const org = String(n.org || "로봇");
+        const isDg = /대구|경북|구미/.test(org + " " + n.title);
+        pushJob({
+          title: n.title,
+          url: n.url,
+          deadline: n.deadline,
+          tagLabel: org,
+          isDg,
+          sub: n.summary ? n.summary.slice(0, 52) : ""
+        }, isDg ? 1 : 3);
+      });
+
+      // su_hire_dg & su_hire_nat (로봇/AI/임베디드/AMR 중심)
+      ((D.jobs && D.jobs.su_hire_dg) || []).forEach(j => {
+        const txt = (j.title || "") + " " + (j.org || "");
+        const isTech = /로봇|AMR|PLC|AI|임베디드|하드웨어|R&D|RTL|센서/.test(txt);
+        if (!isTech) return;
+        pushJob({
+          title: `${j.org} · ${j.title}`,
+          url: j.url,
+          deadline: j.deadline,
+          tagLabel: j.region || "대구·경북",
+          isDg: true,
+          sub: [j.career, j.edu].filter(Boolean).join(" · ")
+        }, 2);
+      });
+      ((D.jobs && D.jobs.su_hire_nat) || []).forEach(j => {
+        const txt = (j.title || "") + " " + (j.org || "");
+        if (!/로봇|로보틱스|임베디드|AI|Vision|센서/.test(txt)) return;
+        pushJob({
+          title: `${j.org} · ${j.title}`,
+          url: j.url,
+          deadline: j.deadline,
+          tagLabel: j.region || "전국",
+          isDg: false,
+          sub: [j.career, j.edu].filter(Boolean).join(" · ")
+        }, 4);
+      });
+
+      jobPool.sort((a, b) => (a.priority - b.priority) || (a.dlInfo.diff - b.dlInfo.diff));
+      const topJobs = jobPool.slice(0, 5);
+
+      if (topJobs.length) {
+        jobsEl.innerHTML = topJobs.map(it => `
+          <a class="side-item" href="${esc(it.url)}" target="_blank" rel="noopener">
+            <div class="side-item-top">
+              <span class="side-tag ${it.isDg ? "dg" : ""}">${esc(it.tag)}</span>
+              <span class="side-dl ${it.dlInfo.urgent ? "urgent" : ""}">${esc(it.dlInfo.text)}</span>
+            </div>
+            <p class="side-item-title">${esc(it.title)}</p>
+            ${it.sub ? `<p class="side-item-sub">${esc(it.sub)}</p>` : ""}
+          </a>
+        `).join("");
+      } else {
+        jobsEl.innerHTML = `
+          <a class="side-item" href="../index.html#hub">
+            <div class="side-item-top"><span class="side-tag dg">로봇·AI</span><span class="side-dl">실시간</span></div>
+            <p class="side-item-title">정보허브에서 최신 대구·경북 및 전국 로봇 채용 공고를 확인하세요</p>
+          </a>`;
+      }
+
+      // 2) 현장실습 · 산학 인턴십 수집 (KNU 고정 안내 + 실시간 인턴/학생연구원/신입)
+      const internPool = [];
+      const seenIn = new Set();
+      function pushIntern(j, tagLabel, isDg, priority) {
+        if (!j || !j.title || !j.url) return;
+        const key = j.url + "|" + j.title.trim();
+        if (seenIn.has(key)) return;
+        const dlInfo = fmtDeadline(j.deadline);
+        if (dlInfo.diff < 0) return;
+        seenIn.add(key);
+        internPool.push({
+          title: j.title,
+          url: j.url,
+          tag: tagLabel,
+          isDg,
+          sub: [j.org, j.emp || j.career, j.region].filter(Boolean).join(" · "),
+          dlInfo,
+          priority
+        });
+      }
+
+      const J = D.jobs || {};
+      (J.stu_adv_dg || []).forEach(j => pushIntern(j, "대경·인턴", true, 1));
+      (J.stu_adv_nat || []).forEach(j => {
+        if (/인턴|연수|실습|부트캠프|학생연구원/.test((j.title || "") + " " + (j.emp || ""))) {
+          pushIntern(j, "연구·인턴", false, 2);
+        }
+      });
+      (J.su_hire_dg || []).forEach(j => {
+        if (/신입|인턴/.test((j.career || "") + " " + (j.title || ""))) {
+          pushIntern(j, "대경·신입", true, 2);
+        }
+      });
+      (J.su_hire_nat || []).forEach(j => {
+        if (/신입/.test((j.career || "") + " " + (j.title || ""))) {
+          pushIntern(j, "로봇·신입", false, 3);
+        }
+      });
+      (J.stu_gen_nat || []).forEach(j => {
+        if (/인턴/.test((j.emp || "") + " " + (j.title || ""))) {
+          pushIntern(j, "청년인턴", false, 4);
+        }
+      });
+
+      internPool.sort((a, b) => (a.priority - b.priority) || (a.dlInfo.diff - b.dlInfo.diff));
+      const topInterns = internPool.slice(0, 4);
+
+      const pinnedHtml = `
+        <a class="side-item pinned" href="https://robotics.knu.ac.kr/" target="_blank" rel="noopener">
+          <div class="side-item-top">
+            <span class="side-tag knu">KNU 현장실습</span>
+            <span class="side-dl">상시 · 공식</span>
+          </div>
+          <p class="side-item-title">경북대 로봇 부트캠프 동계 현장실습 · 산학연계 프로그램 안내</p>
+          <p class="side-item-sub">robotics.knu.ac.kr · 참여기업 매칭·장학·이수 기준 확인</p>
+        </a>
+      `;
+
+      internEl.innerHTML = pinnedHtml + topInterns.map(it => `
+        <a class="side-item" href="${esc(it.url)}" target="_blank" rel="noopener">
+          <div class="side-item-top">
+            <span class="side-tag ${it.isDg ? "dg" : ""}">${esc(it.tag)}</span>
+            <span class="side-dl ${it.dlInfo.urgent ? "urgent" : ""}">${esc(it.dlInfo.text)}</span>
+          </div>
+          <p class="side-item-title">${esc(it.title)}</p>
+          ${it.sub ? `<p class="side-item-sub">${esc(it.sub)}</p>` : ""}
+        </a>
+      `).join("");
     }
 
     document.getElementById("readerModal").addEventListener("click", (e) => {
@@ -708,6 +1187,7 @@
     });
 
     renderList();
+    renderSidebars();
   </script>
 </body>
 </html>
