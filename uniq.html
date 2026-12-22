@@ -57,10 +57,64 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
 @media (min-width:721px){#pwa{left:auto;width:360px}}
 .happ .apw{display:flex;gap:14px;align-items:flex-start;margin:4px 0 10px}.happ .apw img{border-radius:14px;flex:0 0 auto}.happ .apd{margin:0 0 8px}.happ .apon{margin:0;color:var(--ok);font-weight:700}
 .happ .apgo{background:#13243e;color:#fff;border:1px solid #bfa067;border-radius:6px;padding:8px 16px;font-weight:700}.happ .aps{margin:0;padding-left:20px;color:var(--mute);font-size:13px}.happ .aps li{margin:3px 0}.happ .aps b{color:var(--ink)}</style>
-</head><body>
-<div class="top"><div class="in"><div><small>NOVATASK · 신산업·산학 정보 허브</small><h1><a href="./#home">New Industry & Campus Intelligence</a></h1>
-<div class="meta">QS · THE · CWUR · EduRank 원문 순위 · 갱신 2026-12-22 06:20+09:00</div></div>
-<div class="tnav"><a href="./#home">대문</a><a href="./#hub">정보 허브</a><a href="uniq.html" class="on">UNIQ<span class="lg"> 대학경쟁력</span></a><input type="search" id="q" placeholder="대학 이름 검색 (예: 경북대, 부산대)"></div></div></div>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8F5F0;--card:#FFFFFF;--ink:#161513;--mute:#6E685F;--line:#DDD6CA;--navy:#161513;--gold:#DFBA69;--goldt:#8C6419;--band:#F1ECE3;--acc:#A63A2B;--ok:#166044;--oks:#E6F3EC}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--card:#1F1D1A;--ink:#EFECE6;--mute:#938C81;--line:#312D27;--band:#1C1A17;--acc:#E27D60;--goldt:#DFBA69;--oks:#142C22;--ok:#7BD4AE}}
+body{background:var(--bg);color:var(--ink);font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+main,footer{max-width:1200px !important;padding-inline:clamp(16px,3vw,28px) !important}
+.masthead{position:sticky;top:0;z-index:40;background:var(--bg)}
+.rail{width:100%;max-width:1200px;margin-inline:auto;padding-inline:clamp(16px,3vw,28px)}
+.mast-box{background:#161513;color:#F8F5F0;border-bottom:1px solid rgba(255,255,255,.12)}
+.mast-top{border-bottom:1px solid rgba(255,255,255,.1);padding:14px 28px 11px;display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.mast-logo{font-size:28px;font-weight:900;letter-spacing:-0.9px;line-height:1;color:#fff;text-decoration:none;white-space:nowrap}
+.mast-logo span{color:#DFBA69}
+.mast-meta{display:flex;align-items:center;gap:14px;font-size:11.5px;color:#A49E95;white-space:nowrap}
+.mast-meta .sep{width:1px;height:10px;background:rgba(255,255,255,.2)}
+.mast-nav{padding:9px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nav-list{display:flex;align-items:center;gap:24px;list-style:none;margin:0;padding:0;overflow-x:auto}
+.nav-list a{display:inline-block;padding:3px 0;font-size:13.5px;font-weight:600;color:#A9A39A;text-decoration:none;white-space:nowrap}
+.nav-list a:hover{color:#fff}
+.nav-list a.on{color:#DFBA69;font-weight:800}
+.mast-search{position:relative;flex-shrink:0}
+.mast-search input[type=search]{width:220px;padding:5px 10px 5px 28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:2px;color:#fff;font-size:12.5px;outline:none}
+.mast-search input[type=search]::placeholder{color:#8F8980}
+.mast-search input[type=search]:focus{border-color:#DFBA69;background:rgba(255,255,255,.11)}
+.mast-search svg{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;stroke:#8F8980;pointer-events:none}
+.hero{background:#1C1B19 !important;border-radius:0 !important;border-left:0 !important;border-top:2px solid #DFBA69 !important;padding:24px 28px !important}
+.hero h2{font-family:'Noto Serif KR',Georgia,serif;font-size:26px !important}
+.toc a{background:transparent !important;border:1px solid rgba(255,255,255,.38) !important;border-radius:2px !important;font-size:12px !important;padding:4px 11px !important}
+.toc a:hover{background:rgba(255,255,255,.08) !important}
+.sec>h3{font-family:'Noto Serif KR',Georgia,serif;border-left:0 !important;border-top:2px solid var(--ink);padding-left:0 !important;padding-top:12px}
+.tb{border-radius:0 !important;border-color:var(--line) !important}
+@media (max-width:780px){.mast-meta{display:none}.mast-top{padding:12px 18px 9px}.mast-nav{padding:8px 18px;flex-wrap:wrap;gap:8px}.nav-list{gap:16px;width:100%}.mast-search,.mast-search input[type=search]{width:100%}}
+</style></head><body>
+<header class="masthead">
+  <div class="rail">
+    <div class="mast-box">
+      <div class="mast-top">
+        <a href="./#home" class="mast-logo">nova<span>/</span>task</a>
+        <div class="mast-meta">
+          <span>UNIQ 대학경쟁력</span><span class="sep"></span><span>QS · THE · CWUR · EduRank 원문 순위</span>
+        </div>
+      </div>
+      <div class="mast-nav">
+        <ul class="nav-list">
+          <li><a href="./#home">대문</a></li>
+          <li><a href="./#hub">정보허브</a></li>
+          <li><a href="uniq.html" class="on">대학경쟁력</a></li>
+          <li><a href="bootcamp/index.html">부트캠프</a></li>
+          <li><a href="./#intl">유학생</a></li>
+        </ul>
+        <div class="mast-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input type="search" id="q" placeholder="대학 이름 검색 (예: 경북대, 부산대)" />
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
 <main>
 <section class="hero"><div class="k">UNIQ · University Index &amp; Quality Report · NOVATASK</div><h2>대학경쟁력순위</h2>
 <p>전국대학 종합순위, 국공립·사립·지역별 비교, 6대 분야(로봇·AI·스마트 모빌리티·우주항공·바이오·의생명) 순위를 한곳에서 봅니다. 기준 대학 경북대 강조.</p>
