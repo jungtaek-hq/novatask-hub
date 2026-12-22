@@ -1,5 +1,5 @@
-// nova/task 서비스워커 (Info-Hub v2, 2026-12-22)
-const C = "novahub-v2-20261222", PAGES = ["./", "./index.html", "./data/hub_data.js", "./uniq.html", "./bootcamp/index.html"];
+// nova/task 서비스워커 (Info-Hub v3, 2026-12-22b)
+const C = "novahub-v3-20261222b", PAGES = ["./", "./index.html", "./data/hub_data.js", "./uniq.html", "./bootcamp/index.html", "./bootcamp/knu-robot.jpg"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(PAGES).catch(() => {}))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
