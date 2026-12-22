@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nova/task — Bootcamp Archive</title>
+  <style>
+    :root {
+      --bg: #FAF7F7;
+      --surface: #FFFFFF;
+      --ink: #1F1619;
+      --ink-2: #4B3E42;
+      --muted: #6E5B60;
+      --line: #E6D8DC;
+      --gold: #F4D37B;
+      --accent: #7A1628;
+      --accent-dark: #5B0F1E;
+      --accent-soft: #FDF2F4;
+      --navy: #7A1628;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+
+    /* Sticky Minimal Header — KNU Crimson Brand Bar */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+    }
+    .boot-rail { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 28px); }
+    .boot-box { background: var(--accent); }
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      text-decoration: none;
+    }
+    .brand {
+      font-size: 29px;
+      font-weight: 900;
+      letter-spacing: -0.9px;
+      line-height: 1;
+      color: #FFFFFF;
+    }
+    .brand span { color: var(--gold); }
+    .sub-brand {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      color: #F8E7EA;
+    }
+
+    .header-inner { max-width: none !important; margin: 0 !important; padding: 13px 28px !important; }
+    .notice-inner { max-width: 1200px !important; }
+    .mast-subbar { background: #5B0F1E; border-bottom: 1px solid rgba(255,255,255,0.14); }
+    .mast-subbar-in {
+      padding: 8px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .bnav { display: flex; align-items: center; gap: 22px; list-style: none; margin: 0; padding: 0; }
+    .bnav a {
+      font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,0.72);
+      text-decoration: none; white-space: nowrap;
+    }
+    .bnav a:hover { color: #FFFFFF; }
+    .bnav a.on { color: #F4D37B; font-weight: 800; }
+
+    .btn-subscribe {
+      background: #FFFFFF;
+      color: var(--accent-dark);
+      font-size: 12.5px;
+      font-weight: 800;
+      text-decoration: none;
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn-subscribe:hover { opacity: 0.92; transform: translateY(-1px); }
+
+    /* Notice Strip (High-Contrast on Deep Crimson) */
+    .notice-bar {
+      background: var(--bg);
+      color: #FFFFFF;
+      font-size: 13px;
+      padding: 0;
+    }
+    .notice-box { background: #3E0A14; padding: 9px 28px; }
+    .notice-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .notice-badge {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--accent-dark);
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 3px;
+      margin-right: 8px;
+      letter-spacing: 0.4px;
+    }
+    .notice-link {
+      color: var(--gold);
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    /* Main Layout */
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 20px 72px 20px;
+    }
+    .intro {
+      margin-bottom: 30px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .beta-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #F0C4CC;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .intro h1 {
+      margin: 0 0 8px 0;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      line-height: 1.25;
+    }
+    .intro p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    /* Search & Filter Controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 210px;
+      padding: 11px 15px;
+      font-size: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .month-select {
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn-prev-month {
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-prev-month:hover, .btn-prev-month.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .chip.active, .chip:hover {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    /* Minimal Magazine Issue List */
+    .issue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .issue-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 22px 24px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .issue-card:hover {
+      border-color: #94A3B8;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .issue-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .issue-vol {
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.4px;
+    }
+    .issue-title {
+      margin: 0 0 8px 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--ink);
+      line-height: 1.38;
+    }
+    .issue-excerpt {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .issue-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: #F1F5F9;
+      padding: 3px 9px;
+      border-radius: 4px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Compact Slim Subscribe Bar */
+    .sub-box {
+      margin-top: 28px;
+      background: var(--accent);
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 14px 20px;
+      border-bottom: 3px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .sub-box h2 { margin: 0; font-size: 15px; font-weight: 800; color: #FFFFFF; }
+    .sub-box p { margin: 2px 0 0 0; font-size: 12.5px; color: #FDEEEF; }
+    .btn-gold {
+      background: var(--gold);
+      color: var(--accent-dark);
+      font-size: 12.5px;
+      font-weight: 900;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Footer */
+    footer {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 20px 44px 20px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Clean Magazine Reader Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(11, 18, 32, 0.65);
+      backdrop-filter: blur(4px);
+      overflow-y: auto;
+      padding: 28px 14px;
+    }
+    .modal-backdrop.open { display: block; }
+    .reader {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    }
+    .reader-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--line);
+      background: #F8FAFC;
+    }
+    .reader-actions { display: flex; gap: 8px; }
+    .btn-sm {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .reader-body { padding: 30px 32px 36px 32px; }
+    .reader-body h2 { margin: 8px 0 12px 0; font-size: 24px; line-height: 1.35; }
+    .reader-section {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .reader-section h3 { margin: 0 0 10px 0; font-size: 16px; color: var(--ink); }
+    .reader-section ul { margin: 0; padding-left: 18px; }
+    .reader-section li { margin-bottom: 6px; font-size: 14.5px; color: var(--ink-2); }
+    .source-cap { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+    @media (max-width: 600px) {
+      .brand { font-size: 24px; }
+      .sub-brand { display: none; }
+      .intro h1 { font-size: 23px; }
+      .issue-card { padding: 18px; }
+      .reader-body { padding: 22px 18px; }
+      .sub-box { padding: 14px 16px; }
+      .btn-gold { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Minimal Bar (Unified 2-tier Masthead in KNU Crimson inside rail) -->
+  <header class="header">
+    <div class="boot-rail"><div class="boot-box">
+    <div class="header-inner" style="border-bottom:1px solid rgba(255,255,255,0.14)">
+      <a class="brand-wrap" href="../index.html">
+        <span class="brand">nova<span>/</span>task</span>
+        <span class="sub-brand">KNU BOOTCAMP ARCHIVE</span>
+      </a>
+      <a class="btn-subscribe" href="https://page.stibee.com/subscriptions/537416?groupIds=541642" target="_blank" rel="noopener" style="background:transparent;color:#F4D37B;border:1px solid rgba(255,255,255,0.48);border-radius:2px;padding:5px 12px;font-size:12px">
+        부트캠프 구독 →
+      </a>
+    </div>
+    <div class="mast-subbar">
+      <div class="mast-subbar-in">
+        <ul class="bnav">
+          <li><a href="../index.html#home">대문</a></li>
+          <li><a href="../index.html#hub">정보허브</a></li>
+          <li><a href="../uniq.html">대학경쟁력</a></li>
+          <li><a href="index.html" class="on">부트캠프</a></li>
+          <li><a href="../index.html#intl">유학생</a></li>
+        </ul>
+      </div>
+    </div>
+    </div></div>
+  </header>
+
+  <!-- Single-Line Important Notice Strip -->
+  <div class="notice-bar">
+    <div class="boot-rail"><div class="notice-box"><div class="notice-inner" style="max-width:none">
+      <div>
+        <span class="notice-badge">NOTICE</span>
+        매주 월요일 발행 · <strong>2026년 05호</strong>부터 KNU 부트캠프 주간 브리프 아카이브가 연동됩니다.
+      </div>
+      <a class="notice-link" href="mailto:desk@novatask.co.kr?subject=%5B%EB%B6%80%ED%8A%B8%EC%BA%A0%ED%94%84%20%EA%B3%B5%EC%A7%80%20%EC%A0%9C%EB%B3%B4%5D">공지·행사 제보 →</a>
+    </div></div></div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="wrap">
+    <section class="intro">
+      <span class="beta-pill">KNU ROBOT BOOTCAMP · 매주 월요일 발행</span>
+      <h1>주간 부트캠프 브리프 아카이브</h1>
+      <p>로봇·첨단산업 부트캠프 특강·실습·제출 일정 안내, 산학·현장실습 공고, 면접용 산업 인사이트를 한곳에서 검색하고 열람하세요.</p>
+    </section>
+
+    <!-- Search, Month Archive Selector & Category Filter -->
+    <section class="controls">
+      <div class="search-row">
+        <input id="searchInput" class="search-box" type="search" placeholder="키워드 검색 (예: ROS2, 인턴십, 피지컬 AI, IRIS, 일정)..." />
+        <select id="monthSelect" class="month-select" aria-label="발행 월 선택"></select>
+        <button id="btnPrevMonth" class="btn-prev-month" type="button">◀ 전월호 보기</button>
+      </div>
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-cat="all">전체</button>
+        <button class="chip" data-cat="브리프">주간 브리프</button>
+        <button class="chip" data-cat="공지">공지 · 일정</button>
+        <button class="chip" data-cat="채용">채용 · 인턴</button>
+        <button class="chip" data-cat="인사이트">산업 인사이트</button>
+      </div>
+    </section>
+
+    <!-- Archive List -->
+    <section id="issueList" class="issue-list"></section>
+
+    <!-- Subscribe CTA -->
+    <section class="sub-box">
+      <div>
+        <h2>매주 월요일 아침, 이메일로 가장 먼저 받아보세요</h2>
+        <p>웹에 올라오는 모든 주간 일정·산학 기회·로봇AI 인사이트를 놓치지 않게 보내드립니다.</p>
+      </div>
+      <a class="btn-gold" href="https://page.stibee.com/subscriptions/537416?groupIds=541642" target="_blank" rel="noopener">
+        무료 구독 신청 →
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <div><strong style="color:#0F172A;">nova<span style="color:#C9A227;">/</span>task</strong> · Bootcamp Weekly Archive</div>
+    <div>문의: <a href="mailto:desk@novatask.co.kr" style="color:#475569;text-decoration:none;">desk@novatask.co.kr</a></div>
+  </footer>
+
+  <!-- Clean Reader Modal -->
+  <div id="readerModal" class="modal-backdrop" aria-hidden="true">
+    <article class="reader">
+      <div class="reader-bar">
+        <span id="readerVol" style="font-size:12px;font-weight:800;color:#9B1B30;"></span>
+        <div class="reader-actions">
+          <button class="btn-sm" onclick="window.print()">PDF / 인쇄</button>
+          <button class="btn-sm" onclick="closeReader()">닫기 ✕</button>
+        </div>
+      </div>
+      <div id="readerBody" class="reader-body"></div>
+    </article>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 매주 월요일 이 ISSUES 배열 맨 위에 새 호(객체 1개)만 추가하면
+    // 검색 · 카테고리 필터 · 아카이브 목록 · 본문 리더가 모두 자동 업데이트됩니다.
+    // =========================================================================
+    const ISSUES = [
+      {
+        id: "2026-05",
+        month: "2026-12",
+        vol: "2026년 05호",
+        date: "2026-12-28 (월)",
+        readTime: "4분 읽기",
+        categories: ["브리프", "공지", "채용", "인사이트"],
+        title: "동계 실습·현장실습 체크리스트 & 로봇·피지컬 AI 핵심 전망",
+        excerpt: "매주 월요일 발행되는 KNU 로봇·첨단 부트캠프 주간 브리프 아카이브입니다. 특강·실습·제출 일정과 산학 공고가 매주 누적됩니다.",
+        tags: ["2026년05호", "동계실습", "현장실습", "로봇AI"],
+        checklist: [
+          "[일정] 금주 특강·실습·과제 제출 기한을 아래 보드에서 확인하세요",
+          "[취업] 동계 방학 중 이노폴리스·부트캠프 연계 기업 현장실습 공고 수시 업데이트",
+          "[문의] 공지·행사 제보 및 피드백은 desk@novatask.co.kr로 전달해 주세요"
+        ],
+        schedule: [
+          "화 (예시) 14:00~17:00 — ROS2 / 임베디드 실습 집중 점검",
+          "목 (예시) 15:00~17:00 — 산업체 멘토 특강 및 포트폴리오 리뷰",
+          "금 (예시) 18:00 마감 — 주간 프로젝트 진척 보고서 제출"
+        ],
+        opportunities: [
+          "대구·경북 로봇·첨단 전문기업 동계 현장실습/인턴십 매칭",
+          "2027 대학생 지능형 로봇·AI 경진대회 참가팀 사전 준비 안내"
+        ],
+        insightTitle: "면접에 바로 쓰는 한 줄: 피지컬 AI(Physical AI)와 협동로봇 현장 확산",
+        insightBody: "생성형 AI가 소프트웨어 영역을 넘어 로봇 제어·센서 퓨전과 결합하는 '피지컬 AI'가 2026~2027년 제조·물류 현장의 핵심 채용 키워드로 부상했습니다. 단순 알고리즘 구현보다 실제 하드웨어 제약 조건(지연시간, 안전, 전력)을 해결한 프로젝트 경험이 서류와 면접에서 결정적 차별점이 됩니다.",
+        source: "출처: NOVATASK 00_DATA_HIVE 공식 원천 자료 기반"
+      },
+      {
+        id: "2026-04",
+        month: "2026-12",
+        vol: "2026년 04호 (기발간 아카이브)",
+        date: "2026-12-07 (월)",
+        readTime: "4분 읽기",
+        categories: ["브리프", "공지", "인사이트"],
+        title: "경북대 로봇 부트캠프 동계 집중교육 · 2027 개인기초연구 & 온디바이스 VLA 확산",
+        excerpt: "KIAT·교육부 지원 로봇 제어·ROS2·피지컬 AI 동계 집중교육, 대경권 타 대학 벤치마킹, 과기정통부·경북TP R&D 공고를 통합 수록한 기발간호입니다.",
+        tags: ["2026년04호", "동계집중교육", "VLA모델", "IRIS", "경북TP"],
+        checklist: [
+          "경북대 첨단산업(로봇) 인재양성 부트캠프 동계 집중교육 수강·장학 기준 확인",
+          "대구가톨릭대 AX로보틱스 FOCUS 몰입교육 · POSTECH Sim-to-Real 교과 동향 벤치마킹",
+          "과기정통부·NRF 개인기초연구 핵심연구(도약형) 및 경북TP R&D 기술수요조사 일정 점검"
+        ],
+        schedule: [
+          "동계 학기 운영 — 로봇 제어 · ROS2 · 피지컬 AI 단기 집중교육 및 산학 프로젝트",
+          "12.07 마감 — 과기정통부·NRF 2027 개인기초연구(연구자 마감) / 경북TP R&D 수요조사"
+        ],
+        opportunities: [
+          "경북TP 2027년 지역혁신선도기업육성(R&D) 대경권 로봇 부품기업·연구실 공동 수요제안",
+          "경북대 첨단산업(로봇) 부트캠프 산학 연계 프로젝트 이수 체계"
+        ],
+        insightTitle: "휴머노이드·자율이동로봇(AMR) 온디바이스 VLA 모델 확산",
+        insightBody: "비전-언어-행동(VLA) 모델의 경량화로 제조 현장 엣지 추론 적용이 가속화되고 있습니다. 부트캠프 실습 커리큘럼에서도 클라우드 의존도를 낮추고 온디바이스 엣지 AI 배포 실습 비중을 확대하는 흐름이 핵심입니다.",
+        source: "출처: KNU Robot Bootcamp 정보브리핑 원본 (2026.12.07 발행)"
+      },
+      {
+        id: "2026-01-nov",
+        month: "2026-11",
+        vol: "2026년 11월 아카이브 (전월호)",
+        date: "2026-11-03 (화)",
+        readTime: "3분 읽기",
+        categories: ["브리프", "인사이트"],
+        title: "KNU Robot Bootcamp 초기 브리핑 아카이브 (2026년 11월 발간본)",
+        excerpt: "2026년 11월 발간된 초기 부트캠프 브리핑 기록입니다. 이전 발간 원본 파일(HTML/DOCX)은 archive_past_bootcamp 및 Google Drive에 함께 보존됩니다.",
+        tags: ["전월호", "2026년11월", "아카이브"],
+        checklist: [
+          "2026년 11월 초기 브리핑 발행 및 로봇·첨단 부트캠프 정보 큐레이션 체계 가동"
+        ],
+        schedule: [
+          "2026년 11월 발간 원본 아카이브 보존 완료"
+        ],
+        opportunities: [
+          "이전 발간 자료 통합 아카이브 구축 (월별 필터 및 키워드 검색 지원)"
+        ],
+        insightTitle: "전월호·이전 발간호 통합 아카이브 운영 안내",
+        insightBody: "상단의 발행 월 선택 드롭다운 또는 '◀ 전월호 보기' 버튼을 누르면 지난 달 발행된 모든 부트캠프 뉴스레터를 한눈에 모아볼 수 있습니다.",
+        source: "출처: KNU Robot Bootcamp 기발간 원본 아카이브 (2026.11.03)"
+      }
+    ];
+
+    let activeCat = "all";
+    let activeMonth = "all";
+    const listEl = document.getElementById("issueList");
+    const searchEl = document.getElementById("searchInput");
+    const monthSelectEl = document.getElementById("monthSelect");
+    const btnPrevMonth = document.getElementById("btnPrevMonth");
+
+    // 월별 목록 자동 추출 (최신순)
+    const months = [...new Set(ISSUES.map(x => x.month))].sort().reverse();
+    const prevMonthVal = months.length >= 2 ? months[1] : (months[0] || "all");
+    monthSelectEl.innerHTML =
+      '<option value="all">📅 전체 월 (' + ISSUES.length + '호)</option>' +
+      months.map(m => {
+        const cnt = ISSUES.filter(x => x.month === m).length;
+        const [y, mm] = m.split("-");
+        return `<option value="${m}">${y}년 ${Number(mm)}월 (${cnt}호)</option>`;
+      }).join("");
+
+    function renderList() {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = ISSUES.filter(item => {
+        const catOk = activeCat === "all" || item.categories.includes(activeCat);
+        const monOk = activeMonth === "all" || item.month === activeMonth;
+        const hay = (item.vol + " " + item.title + " " + item.excerpt + " " + item.tags.join(" ") + " " + item.insightBody).toLowerCase();
+        return catOk && monOk && (!q || hay.includes(q));
+      });
+
+      btnPrevMonth.classList.toggle("active", activeMonth === prevMonthVal && prevMonthVal !== "all");
+      btnPrevMonth.textContent = activeMonth === prevMonthVal ? "✓ 전월호 보기 중 (전체로)" : "◀ 전월호 보기 (" + prevMonthVal.replace("-", ".") + ")";
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty-state">선택한 월 또는 검색 조건에 맞는 발행호가 없습니다.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => `
+        <article class="issue-card" onclick="openReader('${item.id}')">
+          <div class="issue-meta">
+            <span class="issue-vol">${item.vol}</span>
+            <span>${item.date} · ⏱ ${item.readTime}</span>
+          </div>
+          <h2 class="issue-title">${item.title}</h2>
+          <p class="issue-excerpt">${item.excerpt}</p>
+          <div class="issue-tags">
+            ${item.tags.map(t => `<span class="tag">#${t}</span>`).join("")}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function openReader(id) {
+      const item = ISSUES.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById("readerVol").textContent = `${item.vol} · ${item.date}`;
+      document.getElementById("readerBody").innerHTML = `
+        <h2>${item.title}</h2>
+        <p style="color:#475569;font-size:14.5px;">${item.excerpt}</p>
+
+        <div class="reader-section">
+          <h3>📌 이번 주 핵심 체크리스트</h3>
+          <ul>${item.checklist.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+
+        <div class="reader-section">
+          <h3>🗓️ 주간 일정 · 행사</h3>
+          <ul>${item.schedule.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+
+        <div class="reader-section">
+          <h3>🚀 선별된 산학 · 인턴 · 공모전 기회</h3>
+          <ul>${item.opportunities.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+
+        <div class="reader-section">
+          <h3>💡 ${item.insightTitle}</h3>
+          <p style="font-size:14.5px;color:#334155;line-height:1.8;">${item.insightBody}</p>
+          <div class="source-cap">${item.source}</div>
+        </div>
+      `;
+      document.getElementById("readerModal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeReader() {
+      document.getElementById("readerModal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    document.getElementById("readerModal").addEventListener("click", (e) => {
+      if (e.target.id === "readerModal") closeReader();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeReader();
+    });
+    searchEl.addEventListener("input", renderList);
+    monthSelectEl.addEventListener("change", (e) => {
+      activeMonth = e.target.value;
+      renderList();
+    });
+    btnPrevMonth.addEventListener("click", () => {
+      activeMonth = (activeMonth === prevMonthVal) ? "all" : prevMonthVal;
+      monthSelectEl.value = activeMonth;
+      renderList();
+    });
+    document.getElementById("filterChips").addEventListener("click", (e) => {
+      if (!e.target.classList.contains("chip")) return;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      e.target.classList.add("active");
+      activeCat = e.target.dataset.cat;
+      renderList();
+    });
+
+    renderList();
+  </script>
+</body>
+</html>
