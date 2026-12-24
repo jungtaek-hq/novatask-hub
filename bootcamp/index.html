@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>nova/task — KNU 로봇 부트캠프 아카이브</title>
+  <title>KNU Robot Bootcamp — 주간 브리프 아카이브</title>
   <style>
     :root {
       --bg: #FAF7F7;
@@ -18,72 +18,96 @@
       --accent-soft: #FDF2F4;
       --navy: #7A1628;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, sans-serif;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-size: 14px;
       -webkit-font-smoothing: antialiased;
-      line-height: 1.65;
+      line-height: 1.62;
     }
 
-    /* Sticky Minimal Header — KNU Crimson Brand Bar (1200px Unified Rail) */
+    /* Sticky 2-Tier Masthead — 100% Unified 56px + 46px = 103px Spec (KNU Crimson) */
     .header {
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
       background: var(--bg);
     }
-    .boot-rail { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 28px); }
-    .boot-box { background: var(--accent); }
+    .boot-rail { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 28px); }
+    .boot-box { background: var(--accent); border-bottom: 1px solid rgba(255,255,255,0.12); }
     .header-inner {
+      height: 56px;
       max-width: none;
       margin: 0;
-      padding: 13px 28px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.14);
-    }
-    .brand-wrap {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-      text-decoration: none;
-    }
-    .brand {
-      font-size: 29px;
-      font-weight: 900;
-      letter-spacing: -0.9px;
-      line-height: 1;
-      color: #FFFFFF;
-    }
-    .brand span { color: var(--gold); }
-    .sub-brand {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.9px;
-      color: #F8E7EA;
-    }
-
-    .mast-subbar { background: #5B0F1E; border-bottom: 1px solid rgba(255,255,255,0.14); }
-    .mast-subbar-in {
-      padding: 8px 28px;
+      padding: 0 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
     }
-    .bnav { display: flex; align-items: center; gap: 22px; list-style: none; margin: 0; padding: 0; }
+    .brand-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .knu-logo-img {
+      height: 36px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .knu-sep {
+      width: 1px;
+      height: 20px;
+      background: rgba(255,255,255,0.34);
+      flex-shrink: 0;
+    }
+    .knu-brand-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.25px;
+      line-height: 1;
+      color: #F4D37B;
+      white-space: nowrap;
+    }
+
+    .mast-subbar { background: #5B0F1E; }
+    .mast-subbar-in {
+      height: 46px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .bnav { display: flex; align-items: center; gap: 24px; list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+    .bnav::-webkit-scrollbar { display: none; }
     .bnav a {
-      font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,0.72);
+      display: inline-flex; align-items: center; padding: 4px 0;
+      font-size: 13.5px; font-weight: 600; line-height: 1;
+      color: rgba(255,255,255,0.74);
       text-decoration: none; white-space: nowrap;
     }
     .bnav a:hover { color: #FFFFFF; }
-    .bnav a.on { color: #F4D37B; font-weight: 800; }
+    .bnav a.on { color: #DFBA69; font-weight: 800; }
+    .mast-hub-back {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.76);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mast-hub-back span { color: #DFBA69; }
+    .mast-hub-back:hover { color: #FFFFFF; }
 
     .btn-subscribe {
       background: transparent;
@@ -615,12 +639,17 @@
         aspect-ratio: 16 / 9;
       }
     }
+    @media (max-width: 780px) {
+      .header-inner { height: 50px; padding: 0 18px; }
+      .mast-subbar-in { height: auto; min-height: 44px; padding: 8px 18px; flex-wrap: wrap; gap: 8px; }
+      .bnav { gap: 16px; }
+      .knu-logo-img { height: 30px; }
+      .mast-hub-back { display: none; }
+    }
     @media (max-width: 600px) {
-      .header-inner { padding: 12px 16px; }
-      .mast-subbar-in { padding: 8px 16px; }
-      .notice-box { padding: 9px 16px; }
-      .brand { font-size: 24px; }
-      .sub-brand { display: none; }
+      .notice-box { padding: 9px 18px; }
+      .knu-sep, .knu-brand-title { display: none; }
+      .knu-logo-img { height: 28px; }
       .intro h1 { font-size: 23px; }
       .issue-card { padding: 18px; }
       .reader-body { padding: 22px 18px; }
@@ -635,9 +664,10 @@
   <header class="header">
     <div class="boot-rail"><div class="boot-box">
       <div class="header-inner">
-        <a class="brand-wrap" href="../index.html">
-          <span class="brand">nova<span>/</span>task</span>
-          <span class="sub-brand">KNU BOOTCAMP ARCHIVE</span>
+        <a class="brand-wrap" href="index.html" aria-label="KNU Robot Bootcamp 경북대학교 로봇부트캠프사업단">
+          <img class="knu-logo-img" src="knu-bootcamp-logo.png" alt="경북대학교 로봇부트캠프사업단" />
+          <span class="knu-sep" aria-hidden="true"></span>
+          <span class="knu-brand-title">KNU Robot Bootcamp</span>
         </a>
         <a class="btn-subscribe" href="https://page.stibee.com/subscriptions/537416?groupIds=541642" target="_blank" rel="noopener">
           부트캠프 구독 →
@@ -652,6 +682,7 @@
             <li><a href="index.html" class="on">부트캠프</a></li>
             <li><a href="../index.html#intl">유학생</a></li>
           </ul>
+          <a class="mast-hub-back" href="../index.html">nova<span>/</span>task 정보허브 ↗</a>
         </div>
       </div>
     </div></div>
@@ -766,7 +797,7 @@
   </main>
 
   <footer>
-    <div><strong style="color:#1F1619;">nova<span style="color:#C9A227;">/</span>task</strong> · KNU Bootcamp Weekly Archive</div>
+    <div><strong style="color:#7A1628;">KNU Robot Bootcamp</strong> · 경북대학교 로봇부트캠프사업단 주간 아카이브 <span style="color:#948387;">(Powered by nova/task)</span></div>
     <div>
       <a href="https://robotics.knu.ac.kr/" target="_blank" rel="noopener" style="color:#7A1628;font-weight:700;text-decoration:none;margin-right:14px;">KNU 로봇 부트캠프 ↗</a>
       문의: <a href="mailto:desk@novatask.co.kr" style="color:#475569;text-decoration:none;">desk@novatask.co.kr</a>
