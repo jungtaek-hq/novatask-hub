@@ -66,9 +66,12 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-padding-top: var(--hh, 112px); -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+    html { scroll-padding-top: var(--hh, 112px); -webkit-text-size-adjust: 100%; overflow-y: scroll; scrollbar-gutter: stable; }
     body {
       margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       background: var(--paper);
       color: var(--ink);
       font-family: var(--font-sans);
@@ -217,7 +220,7 @@
     }
 
     /* ── HOME VIEW ─────────────────────────────────────────────── */
-    #home { padding-top: 24px; padding-bottom: 48px; }
+    #home { padding-top: 24px; padding-bottom: 48px; flex: 1; }
 
     /* Restrained Editorial Hero — strictly inside .rail */
     .hero {
@@ -527,7 +530,7 @@
     .sub-col small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 
     /* ── HUB VIEW ──────────────────────────────────────────────── */
-    #hubv { padding-top: 22px; padding-bottom: 48px; }
+    #hubv { padding-top: 24px; padding-bottom: 48px; flex: 1; }
     .hub-grid {
       display: grid;
       grid-template-columns: 236px minmax(0, 1fr) 268px;
@@ -867,25 +870,49 @@
     table.mx td.c:hover { background: var(--paper-2); }
     table.mx td.on { background: var(--ink); color: var(--paper); font-weight: 800; }
 
-    /* ── INTERNATIONAL STUDENTS VIEW (#intl) ───────────────────── */
-    #intl { padding-top: 26px; padding-bottom: 54px; }
+    /* ── INTERNATIONAL STUDENTS VIEW (#intl) — Unified with #home ── */
+    #intl { padding-top: 24px; padding-bottom: 48px; flex: 1; }
     .intl-banner {
-      border-top: 2px solid var(--rule-strong);
-      border-bottom: 1px solid var(--rule);
-      padding: 20px 0;
-      margin-bottom: 24px;
+      background: #1C1B19;
+      color: #F8F5F0;
+      border-top: 2px solid var(--gold);
+      padding: 24px 28px;
+      margin-bottom: 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.65fr);
+      gap: 24px;
+      align-items: center;
+    }
+    .intl-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
     }
     .intl-banner h2 {
-      margin: 4px 0 8px;
+      margin: 0 0 8px;
       font-family: var(--font-serif);
-      font-size: 24px;
+      font-size: 26px;
       font-weight: 700;
+      line-height: 1.28;
+      color: #FFFFFF;
     }
-    .intl-banner p { margin: 0; font-size: 14px; color: var(--ink-2); max-width: 680px; }
+    .intl-banner p { margin: 0; font-size: 13.5px; color: #CFC9BF; line-height: 1.6; max-width: 640px; }
+    .intl-status-box {
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      padding-left: 22px;
+      font-size: 12.5px;
+      color: #CFC9BF;
+      line-height: 1.65;
+    }
+    .intl-status-box strong { color: var(--gold); display: block; font-size: 11px; letter-spacing: 0.08em; margin-bottom: 4px; }
     .intl-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
+      margin-bottom: 28px;
     }
     .intl-card {
       background: var(--surface);
@@ -893,17 +920,54 @@
       border-left: 1px solid var(--rule);
       border-right: 1px solid var(--rule);
       border-bottom: 1px solid var(--rule);
-      padding: 18px;
+      padding: 22px 20px;
+      min-height: 175px;
+      display: flex;
+      flex-direction: column;
     }
-    .intl-card h3 { margin: 8px 0 6px; font-size: 15.5px; font-weight: 800; }
-    .intl-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .intl-card h3 { margin: 10px 0 8px; font-size: 16px; font-weight: 800; color: var(--ink); }
+    .intl-card p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.62; }
+    .intl-cta {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-top: 2px solid var(--ink);
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .intl-cta strong { font-size: 14.5px; color: var(--ink); }
+    .intl-cta p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+    .intl-cta-btn {
+      display: inline-block;
+      padding: 8px 16px;
+      background: #161513;
+      color: var(--gold);
+      border: 1px solid #161513;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .intl-cta-btn:hover { opacity: 0.9; }
 
-    /* Footer */
+    /* Footer — Pinned to bottom & aligned strictly inside 1200px rail */
     footer.site-foot {
-      border-top: 1px solid var(--rule);
-      padding: 20px 0 36px;
+      margin-top: auto;
+      padding: 0 0 36px;
       font-size: 12px;
       color: var(--muted);
+    }
+    footer.site-foot .rail-foot {
+      border-top: 1px solid var(--rule);
+      padding-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
     footer .rail {
       display: flex;
@@ -930,6 +994,8 @@
     }
     @media (max-width: 780px) {
       .ed-grid { grid-template-columns: 1fr; gap: 26px; }
+      .intl-banner { grid-template-columns: 1fr; padding: 20px 18px; }
+      .intl-status-box { border-left: 0; border-top: 1px solid rgba(255,255,255,0.14); padding-left: 0; padding-top: 12px; }
       .intl-grid { grid-template-columns: 1fr; }
       .mast-meta { display: none; }
       .mast-top { height: 50px; padding: 0 18px; }
@@ -1051,46 +1117,63 @@
   <!-- INTERNATIONAL STUDENTS VIEW (#intl) -->
   <div id="intl" style="display:none">
     <div class="rail">
-      <div class="intl-banner">
-        <div class="note" style="letter-spacing:0.08em;text-transform:uppercase">GLOBAL TALENT &amp; CAMPUS · 준비중</div>
-        <h2>유학생 인텔리전스</h2>
-        <p>국내 대학의 외국인 유학생 유치·비자·정주 정책, 유학생 대상 채용·인턴십 공고, 거점국립대·주요 대학별 유학생 지표를 통합 제공할 예정입니다.</p>
-      </div>
+      <section class="intl-banner" aria-label="유학생 인텔리전스 요약">
+        <div>
+          <div class="intl-kicker">GLOBAL TALENT &amp; CAMPUS · 준비중</div>
+          <h2>유학생 인텔리전스</h2>
+          <p>국내 대학의 외국인 유학생 유치·비자·정주 정책, 유학생 대상 채용·인턴십 공고, 거점국립대·주요 대학별 유학생 지표를 통합 제공할 예정입니다.</p>
+        </div>
+        <div class="intl-status-box">
+          <strong>OPEN ROADMAP</strong>
+          대학알리미·법무부·지자체 Anchor(구 RISE) 원천 데이터를 연동해 2027년 상반기 순차 오픈합니다.
+        </div>
+      </section>
+
       <div class="intl-grid">
         <div class="intl-card">
-          <span class="badge-soon">준비중</span>
+          <span class="badge-soon" style="align-self:flex-start">준비중</span>
           <h3>유학생 정책 · 비자 브리핑</h3>
           <p>교육부·법무부 유학생 정주(D-2·D-10·E-7) 및 지자체 Anchor(구 RISE) 연계 유학생 지원사업 동향을 주간 정리합니다.</p>
         </div>
         <div class="intl-card">
-          <span class="badge-soon">준비중</span>
+          <span class="badge-soon" style="align-self:flex-start">준비중</span>
           <h3>외국인 유학생 채용 · 인턴십</h3>
           <p>국내 신산업 기업·연구소·지자체 산하기관의 외국인 인재 채용 및 현장실습 공고를 마감일 순으로 큐레이션합니다.</p>
         </div>
         <div class="intl-card">
-          <span class="badge-soon">준비중</span>
+          <span class="badge-soon" style="align-self:flex-start">준비중</span>
           <h3>대학별 유학생 현황 · 경쟁력</h3>
           <p>대학알리미 공시 기반 전국 주요 대학 유학생 비율, 학위과정·어학연수 구성, 중도탈락률 및 취업 지표를 비교합니다.</p>
         </div>
       </div>
+
+      <section class="intl-cta" aria-label="유학생 오픈 알림 구독">
+        <div>
+          <strong>유학생 인텔리전스 오픈 소식을 가장 먼저 받아보세요</strong>
+          <p>현재 운영 중인 대학정책(수)·채용(화/목)·대학경쟁력(월간) 뉴스레터 구독 시 유학생 브리핑 오픈 안내를 함께 보내드립니다.</p>
+        </div>
+        <a class="intl-cta-btn" href="https://page.stibee.com/subscriptions/537416?groupIds=541642,541643,541644,541645" target="_blank" rel="noopener">무료 구독 신청 →</a>
+      </section>
     </div>
   </div>
 
   <!-- Minimal Editorial Footer -->
   <footer class="site-foot">
     <div class="rail">
-      <div>
-        <span class="foot-brand">nova<span>/</span>task</span>
-        <span style="margin-left:10px">© 2026 NOVATASK · 신산업·산학 정보 허브</span>
-      </div>
-      <div class="foot-links">
-        <a href="#home">대문</a>
-        <a href="#hub">정보허브</a>
-        <a href="uniq.html">대학경쟁력</a>
-        <a href="bootcamp/index.html">부트캠프</a>
-        <a href="#intl">유학생</a>
-        <a href="privacy.html">개인정보처리방침</a>
-        <a href="mailto:desk@novatask.co.kr">desk@novatask.co.kr</a>
+      <div class="rail-foot">
+        <div>
+          <span class="foot-brand">nova<span>/</span>task</span>
+          <span style="margin-left:10px">© 2026 NOVATASK · 신산업·산학 정보 허브</span>
+        </div>
+        <div class="foot-links">
+          <a href="#home">대문</a>
+          <a href="#hub">정보허브</a>
+          <a href="uniq.html">대학경쟁력</a>
+          <a href="bootcamp/index.html">부트캠프</a>
+          <a href="#intl">유학생</a>
+          <a href="privacy.html">개인정보처리방침</a>
+          <a href="mailto:desk@novatask.co.kr">desk@novatask.co.kr</a>
+        </div>
       </div>
     </div>
   </footer>
