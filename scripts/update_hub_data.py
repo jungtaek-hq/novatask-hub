@@ -257,7 +257,7 @@ TECH_NCS = {"정보통신", "전기.전자", "기계"}
 # "병원", "진단", "임상"처럼 의료 공고 대부분에 걸리는 낱말은 첨단 분야 판단에서 뺀다
 TECH_KW = [w for kws in FIELD_KW.values() for w in kws if w not in ("병원", "진단", "임상", "항공", "우주", "방산")]
 # 진료·간호·현장 노무직: 첨단 분야·연구직으로 보지 않고, 전국 목록에는 싣지 않는다
-SERVICE_KW = ["의사", "의료진", "전문의", "전공의", "레지던트", "수련생", "진료교수", "(진료)교수", "임상교수", "교수요원", "간호", "요양보호사",
+SERVICE_KW = ["의사", "의료진", "전문의", "전공의", "레지던트", "수련생", "진료교수", "진료전담", "(진료)교수", "임상교수", "교수요원", "간호", "요양보호사",
               "치료사", "병리사", "심리사", "심리전문가", "방사선사", "위생사", "응급구조사", "영양사", "약사", "약무", "조리",
               "미화", "청소", "경비", "운전", "노무원", "일용", "보안", "조경"]
 
@@ -309,8 +309,11 @@ def ymd(v):
     return "-".join(m.groups()) if m else ""
 
 
-def alio_item(row):
-    """API 한 건을 허브의 채용 항목으로 바꾼다. 싣지 않을 공고는 None."""
+def alio_item(row, listed=None):
+    """API 한 건을 허브의 채용 항목으로 바꾼다. 싣지 않을 공고는 None.
+
+    listed: 이미 실려 있는 공고의 분류. 마감 전이면 그 자리에 그대로 둔다.
+    """
     sn = str(row.get("recrutPblntSn") or "").strip()
     title = clean_text(row.get("recrutPbancTtl"))
     org = clean_text(row.get("instNm"))
@@ -328,9 +331,11 @@ def alio_item(row):
     service = has_kw(body, SERVICE_KW)
     # 여러 직무를 묶어 뽑는 공고는 기술직이 일부 섞여 있어도 첨단 분야로 보지 않는다
     tech = has_kw(body, TECH_KW) or (len(ncs) <= 2 and bool(TECH_NCS & set(ncs)))
-    if service and not dg:
+    if listed in ALIO_BUCKETS:
+        section = listed
+    elif service and not dg:
         return None
-    if not service and has_kw(body, RESEARCH_KW):
+    elif not service and has_kw(body, RESEARCH_KW):
         section = f"staff_{area}"
     elif not service and tech:
         section = f"stu_adv_{area}"
@@ -356,12 +361,9 @@ def merge_alio(jobs, rows):
            for j in items if j.get("src") == "alio"}
     fresh = {}
     for row in rows:
-        it = alio_item(row)
-        if not it:
-            continue
-        if old.get(it["id"]) in ALIO_BUCKETS:
-            it["section"] = old[it["id"]]
-        fresh[it["id"]] = it
+        it = alio_item(row, old.get(str(row.get("recrutPblntSn"))))
+        if it:
+            fresh[it["id"]] = it
     if not fresh:
         raise RuntimeError("ALIO API returned no usable postings")
     shown = set()

@@ -49,6 +49,11 @@ class AlioTest(unittest.TestCase):
         self.assertEqual({j["id"] for j in jobs["stu_gen_dg"]}, {"1", "3", "9"})
         self.assertEqual(jobs["su_nat"], [{"src": "kstartup", "id": "7"}])
 
+    def test_listed_posting_stays_until_deadline(self):
+        jobs = {"stu_adv_nat": [{"src": "alio", "id": "5", "section": "stu_adv_nat"}]}
+        hub.merge_alio(jobs, [row(5, "행정직 경력 채용")])
+        self.assertEqual([j["id"] for j in jobs["stu_adv_nat"]], ["5"])
+
     def test_national_cap_prefers_newest(self):
         jobs = {}
         hub.merge_alio(jobs, [row(i, "신입 채용") for i in range(1, 51)])
