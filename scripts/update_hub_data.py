@@ -253,7 +253,13 @@ ALIO_CAPS = {"staff_nat": 30, "stu_adv_nat": 30, "stu_gen_nat": 20}  # 대구·�
 DG_REGIONS = ("대구", "경북", "경상북도")
 RESEARCH_KW = ["연구원", "연구직", "연구위원", "교수", "박사후", "석사후", "포닥", "Post-Doc", "박사급"]
 ENTRY_KW = ["인턴", "신입", "체험형", "채용형"]
-TECH_NCS = ("정보통신", "전기.전자", "기계")
+TECH_NCS = {"정보통신", "전기.전자", "기계"}
+# "병원", "진단", "임상"처럼 의료 공고 대부분에 걸리는 낱말은 첨단 분야 판단에서 뺀다
+TECH_KW = [w for kws in FIELD_KW.values() for w in kws if w not in ("병원", "진단", "임상", "항공", "우주", "방산")]
+# 진료·간호·현장 노무직: 첨단 분야·연구직으로 보지 않고, 전국 목록에는 싣지 않는다
+SERVICE_KW = ["의사", "의료진", "전문의", "전공의", "레지던트", "수련생", "진료교수", "(진료)교수", "임상교수", "교수요원", "간호", "요양보호사",
+              "치료사", "병리사", "심리사", "심리전문가", "방사선사", "위생사", "응급구조사", "영양사", "약사", "약무", "조리",
+              "미화", "청소", "경비", "운전", "노무원", "일용", "보안", "조경"]
 
 
 def fetch_retry(url, tries=5, timeout=20):
@@ -313,15 +319,20 @@ def alio_item(row):
         return None
     regions = split_list(row.get("workRgnNmLst"))
     emps = split_list(row.get("hireTypeNmLst"))
-    ncs = str(row.get("ncsCdNmLst") or "")
+    ncs = split_list(row.get("ncsCdNmLst"))
     dg = [x for x in regions if x.startswith(DG_REGIONS)]
     if dg:  # 대구·경북을 앞에 표시
         regions = dg + [x for x in regions if x not in dg]
     area = "dg" if dg else "nat"
     body = title.replace(org, " ")  # 기관명의 "연구원"이 직무로 잡히지 않게 한다
-    if has_kw(body, RESEARCH_KW):
+    service = has_kw(body, SERVICE_KW)
+    # 여러 직무를 묶어 뽑는 공고는 기술직이 일부 섞여 있어도 첨단 분야로 보지 않는다
+    tech = has_kw(body, TECH_KW) or (len(ncs) <= 2 and bool(TECH_NCS & set(ncs)))
+    if service and not dg:
+        return None
+    if not service and has_kw(body, RESEARCH_KW):
         section = f"staff_{area}"
-    elif any(has_kw(body, kws) for kws in FIELD_KW.values()) or any(n in ncs for n in TECH_NCS):
+    elif not service and tech:
         section = f"stu_adv_{area}"
     elif dg or has_kw(f"{body} {' '.join(emps)}", ENTRY_KW):
         section = f"stu_gen_{area}"
@@ -354,6 +365,7 @@ def merge_alio(jobs, rows):
     if not fresh:
         raise RuntimeError("ALIO API returned no usable postings")
     shown = set()
+    print("  ALIO usable:", {b: sum(x["section"] == b for x in fresh.values()) for b in ALIO_BUCKETS})
     for b in ALIO_BUCKETS:
         mine = sorted((x for x in fresh.values() if x["section"] == b), key=lambda x: int(x["id"]), reverse=True)
         mine = mine[:ALIO_CAPS.get(b, len(mine))]  # 새로 올라온 공고 우선

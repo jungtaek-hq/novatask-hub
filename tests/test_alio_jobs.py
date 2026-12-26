@@ -25,6 +25,10 @@ class AlioTest(unittest.TestCase):
         self.assertEqual(self.section(2, "연구직 채용", region="경북"), "staff_dg")
         self.assertEqual(self.section(3, "한국식품연구원 행정직 신입 채용", org="한국식품연구원"), "stu_gen_nat")
         self.assertEqual(self.section(4, "시설관리 직원 채용", region="대구"), "stu_gen_dg")
+        self.assertIsNone(self.section(7, "재활병원 물리치료사 채용"))
+        self.assertEqual(self.section(8, "병원 간호사 채용", region="대구", ncs="보건.의료,정보통신"), "stu_gen_dg")
+        self.assertIsNone(self.section(9, "기간제근로자 채용", ncs="건설,기계,전기.전자"))
+        self.assertEqual(self.section(10, "직원 채용", ncs="정보통신"), "stu_adv_nat")
         self.assertIsNone(self.section(5, "행정직 경력 채용"))
         self.assertIsNone(self.section(6, "신입 채용", end="20200101"))
 
