@@ -61,6 +61,11 @@ class AlioTest(unittest.TestCase):
         self.assertEqual(len(urls), 2)
         self.assertIn("serviceKey=a%2Bb%3D&", urls[0])
 
+    def test_retry_on_connection_error(self):
+        replies = [TimeoutError("timed out"), b"ok"]
+        with mock.patch.object(hub, "fetch_url", side_effect=replies), mock.patch.object(hub.time, "sleep"):
+            self.assertEqual(hub.fetch_retry("u"), b"ok")
+
     def test_failure_leaves_jobs_untouched(self):
         data = {"jobs": {"stu_gen_dg": [{"src": "alio", "id": "1"}]}}
         for reply in (b'{"resultCode": 401, "resultMsg": "bad"}', b"<xml/>", b'{"resultCode": 200, "result": []}'):

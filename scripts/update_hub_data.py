@@ -12,6 +12,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -254,6 +256,20 @@ ENTRY_KW = ["인턴", "신입", "체험형", "채용형"]
 TECH_NCS = ("정보통신", "전기.전자", "기계")
 
 
+def fetch_retry(url, tries=5, timeout=20):
+    """공공데이터포털은 접속이 가끔 끊기므로 연결 오류일 때만 간격을 늘려 다시 시도한다."""
+    for n in range(1, tries + 1):
+        try:
+            return fetch_url(url, timeout=timeout)
+        except urllib.error.HTTPError:
+            raise  # 키 오류 등 서버가 답한 경우는 다시 시도해도 같다
+        except OSError as e:
+            print(f"  [WARN] ALIO try {n}/{tries}: {e}")
+            if n == tries:
+                raise
+            time.sleep(5 * n)
+
+
 def fetch_alio_rows(key):
     """접수 중인 공고 전체를 돌려준다. 중간에 하나라도 실패하면 예외를 던진다."""
     key = urllib.parse.unquote(key.strip())  # 인코딩 키, 디코딩 키 모두 허용
@@ -263,7 +279,7 @@ def fetch_alio_rows(key):
             "serviceKey": key, "resultType": "json", "ongoingYn": "Y",
             "numOfRows": ALIO_PAGE, "pageNo": page,
         })
-        res = json.loads(fetch_url(f"{ALIO_API}?{qs}", timeout=30).decode("utf-8"))
+        res = json.loads(fetch_retry(f"{ALIO_API}?{qs}").decode("utf-8"))
         if str(res.get("resultCode")) != "200":
             raise RuntimeError(f"ALIO API resultCode={res.get('resultCode')} {res.get('resultMsg', '')}")
         got = res.get("result") or []
