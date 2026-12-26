@@ -1145,7 +1145,11 @@
       }
 
       const J = D.jobs || {};
-      (J.stu_adv_dg || []).forEach(j => pushIntern(j, "대경·인턴", true, 1));
+      (J.stu_adv_dg || []).forEach(j => {
+        if (/인턴|연수|실습|부트캠프|학생연구원/.test((j.title || "") + " " + (j.emp || ""))) {
+          pushIntern(j, "대경·인턴", true, 1);
+        }
+      });
       (J.stu_adv_nat || []).forEach(j => {
         if (/인턴|연수|실습|부트캠프|학생연구원/.test((j.title || "") + " " + (j.emp || ""))) {
           pushIntern(j, "연구·인턴", false, 2);

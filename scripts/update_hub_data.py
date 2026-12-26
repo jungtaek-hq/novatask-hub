@@ -238,6 +238,131 @@ def prune_expired(items, min_keep=1):
     return active if len(active) >= min_keep else items
 
 
+# ── 공공기관 채용공고 (잡알리오) 자동 추가 ─────────────────────────────
+# 출처: 공공데이터포털 "재정경제부_공공기관 채용정보 조회서비스" (data.go.kr/data/15125273)
+# job.alio.go.kr 은 해외 서버 접속이 막히는 경우가 많아 공식 오픈API를 쓴다.
+# 인증키는 저장소 Secret DATA_GO_KR_KEY 로만 전달한다. 키가 없거나 조회에 실패하면 기존 목록을 그대로 둔다.
+ALIO_API = "https://apis.data.go.kr/1051000/recruitment/list"
+ALIO_VIEW = "https://job.alio.go.kr/recruitview.do?idx="
+ALIO_PAGE = 100
+ALIO_MAX_PAGES = 20
+ALIO_BUCKETS = ("staff_dg", "staff_nat", "stu_adv_dg", "stu_adv_nat", "stu_gen_dg", "stu_gen_nat")
+ALIO_CAPS = {"staff_nat": 30, "stu_adv_nat": 30, "stu_gen_nat": 20}  # 대구·경북은 제한 없음
+DG_REGIONS = ("대구", "경북", "경상북도")
+RESEARCH_KW = ["연구원", "연구직", "연구위원", "교수", "박사후", "석사후", "포닥", "Post-Doc", "박사급"]
+ENTRY_KW = ["인턴", "신입", "체험형", "채용형"]
+TECH_NCS = ("정보통신", "전기.전자", "기계")
+
+
+def fetch_alio_rows(key):
+    """접수 중인 공고 전체를 돌려준다. 중간에 하나라도 실패하면 예외를 던진다."""
+    key = urllib.parse.unquote(key.strip())  # 인코딩 키, 디코딩 키 모두 허용
+    rows = []
+    for page in range(1, ALIO_MAX_PAGES + 1):
+        qs = urllib.parse.urlencode({
+            "serviceKey": key, "resultType": "json", "ongoingYn": "Y",
+            "numOfRows": ALIO_PAGE, "pageNo": page,
+        })
+        res = json.loads(fetch_url(f"{ALIO_API}?{qs}", timeout=30).decode("utf-8"))
+        if str(res.get("resultCode")) != "200":
+            raise RuntimeError(f"ALIO API resultCode={res.get('resultCode')} {res.get('resultMsg', '')}")
+        got = res.get("result") or []
+        rows.extend(got)
+        if not got or page * ALIO_PAGE >= int(res.get("totalCount") or 0):
+            return rows
+    print(f"  [WARN] ALIO: only the first {ALIO_MAX_PAGES} pages were read")
+    return rows
+
+
+def split_list(v):
+    return [x.strip() for x in str(v or "").split(",") if x.strip()]
+
+
+def with_rest(names):
+    return "" if not names else names[0] if len(names) == 1 else f"{names[0]} 외 {len(names) - 1}"
+
+
+def ymd(v):
+    m = re.fullmatch(r"(\d{4})-?(\d{2})-?(\d{2})", str(v or "").strip())
+    return "-".join(m.groups()) if m else ""
+
+
+def alio_item(row):
+    """API 한 건을 허브의 채용 항목으로 바꾼다. 싣지 않을 공고는 None."""
+    sn = str(row.get("recrutPblntSn") or "").strip()
+    title = clean_text(row.get("recrutPbancTtl"))
+    org = clean_text(row.get("instNm"))
+    deadline = ymd(row.get("pbancEndYmd"))
+    if not sn.isdigit() or not title or not org or not deadline or deadline < TODAY:
+        return None
+    regions = split_list(row.get("workRgnNmLst"))
+    emps = split_list(row.get("hireTypeNmLst"))
+    ncs = str(row.get("ncsCdNmLst") or "")
+    dg = [x for x in regions if x.startswith(DG_REGIONS)]
+    if dg:  # 대구·경북을 앞에 표시
+        regions = dg + [x for x in regions if x not in dg]
+    area = "dg" if dg else "nat"
+    body = title.replace(org, " ")  # 기관명의 "연구원"이 직무로 잡히지 않게 한다
+    if has_kw(body, RESEARCH_KW):
+        section = f"staff_{area}"
+    elif any(has_kw(body, kws) for kws in FIELD_KW.values()) or any(n in ncs for n in TECH_NCS):
+        section = f"stu_adv_{area}"
+    elif dg or has_kw(f"{body} {' '.join(emps)}", ENTRY_KW):
+        section = f"stu_gen_{area}"
+    else:
+        return None  # 전국 일반직은 신입·인턴만 싣는다
+    region, emp = with_rest(regions), with_rest(emps)
+    begin = ymd(row.get("pbancBgngYmd"))
+    return {
+        "src": "alio", "id": sn, "title": title, "url": ALIO_VIEW + sn, "org": org,
+        "region": region, "emp": emp, "deadline": deadline,
+        "period": f"{begin} ~ {deadline}" if begin else "",
+        "summary": " · ".join(x for x in (org, region and f"근무지 {region}", emp) if x),
+        "section": section,
+    }
+
+
+def merge_alio(jobs, rows):
+    """잡알리오 항목만 최신 목록으로 바꾼다. 다른 출처의 항목은 건드리지 않는다. 새로 추가한 건수를 돌려준다."""
+    old = {str(j.get("id")): j.get("section") or b
+           for b, items in jobs.items() if isinstance(items, list)
+           for j in items if j.get("src") == "alio"}
+    fresh = {}
+    for row in rows:
+        it = alio_item(row)
+        if not it:
+            continue
+        if old.get(it["id"]) in ALIO_BUCKETS:
+            it["section"] = old[it["id"]]
+        fresh[it["id"]] = it
+    if not fresh:
+        raise RuntimeError("ALIO API returned no usable postings")
+    shown = set()
+    for b in ALIO_BUCKETS:
+        mine = sorted((x for x in fresh.values() if x["section"] == b), key=lambda x: int(x["id"]), reverse=True)
+        mine = mine[:ALIO_CAPS.get(b, len(mine))]  # 새로 올라온 공고 우선
+        shown.update(x["id"] for x in mine)
+        others = [j for j in jobs.get(b) or [] if j.get("src") != "alio"]
+        jobs[b] = sorted(others + mine, key=lambda x: str(x.get("deadline") or "9999"))
+    return len(shown - set(old))
+
+
+def update_jobs(data):
+    """채용공고를 갱신하고 성공 여부를 돌려준다."""
+    key = os.environ.get("DATA_GO_KR_KEY", "").strip()
+    if not key:
+        print("::warning::DATA_GO_KR_KEY 가 없어 새 채용공고를 추가하지 못했습니다.")
+        return False
+    try:
+        rows = fetch_alio_rows(key)
+        added = merge_alio(data.setdefault("jobs", {}), rows)
+    except Exception as e:
+        print(f"::warning::채용공고 갱신 실패, 기존 목록 유지: {type(e).__name__}: {str(e).replace(key, '***')}")
+        return False
+    print(f"  [OK] ALIO jobs: fetched={len(rows)}, added={added}")
+    return True
+
+
 def main():
     repo_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     data_path = repo_root / "data" / "hub_data.js"
@@ -318,6 +443,8 @@ def main():
 
     data["clusters"] = recent
 
+    jobs_ok = update_jobs(data)
+
     # Prune expired jobs/lnotices safely (never empty a non-empty bucket)
     if isinstance(data.get("jobs"), dict):
         for k, v in list(data["jobs"].items()):
@@ -338,7 +465,8 @@ def main():
     # Update meta
     meta = data.setdefault("meta", {})
     meta["built"] = NOW.strftime("%Y-%m-%dT%H:%M+09:00")
-    meta["jobs_issue"] = TODAY
+    if jobs_ok:  # 기준일은 채용공고를 실제로 확인한 날에만 바꾼다
+        meta["jobs_issue"] = TODAY
     meta["items"] = max(int(meta.get("items", 0)), len(recent)) + added
 
     out_str = f"{prefix} {json.dumps(data, ensure_ascii=False)};\n"
