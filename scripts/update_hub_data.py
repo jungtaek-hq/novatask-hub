@@ -12,6 +12,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -238,6 +240,158 @@ def prune_expired(items, min_keep=1):
     return active if len(active) >= min_keep else items
 
 
+# ── 공공기관 채용공고 (잡알리오) 자동 추가 ─────────────────────────────
+# 출처: 공공데이터포털 "재정경제부_공공기관 채용정보 조회서비스" (data.go.kr/data/15125273)
+# job.alio.go.kr 은 해외 서버 접속이 막히는 경우가 많아 공식 오픈API를 쓴다.
+# 인증키는 저장소 Secret DATA_GO_KR_KEY 로만 전달한다. 키가 없거나 조회에 실패하면 기존 목록을 그대로 둔다.
+ALIO_API = "https://apis.data.go.kr/1051000/recruitment/list"
+ALIO_VIEW = "https://job.alio.go.kr/recruitview.do?idx="
+ALIO_PAGE = 100
+ALIO_MAX_PAGES = 20
+ALIO_BUCKETS = ("staff_dg", "staff_nat", "stu_adv_dg", "stu_adv_nat", "stu_gen_dg", "stu_gen_nat")
+ALIO_CAPS = {"staff_nat": 30, "stu_adv_nat": 30, "stu_gen_nat": 20}  # 대구·경북은 건수 제한 없음
+DG_REGIONS = ("대구", "경북", "경상북도")
+RESEARCH_KW = ["연구원", "연구직", "연구위원", "교수", "박사후", "석사후", "포닥", "Post-Doc", "박사급"]
+ENTRY_KW = ["인턴", "신입", "체험형", "채용형"]
+TECH_NCS = {"정보통신", "전기.전자", "기계"}
+# "병원", "진단", "임상"처럼 의료 공고 대부분에 걸리는 낱말은 첨단 분야 판단에서 뺀다
+TECH_KW = [w for kws in FIELD_KW.values() for w in kws if w not in ("병원", "진단", "임상", "항공", "우주", "방산")]
+# 진료·간호·현장 노무직은 지역과 관계없이 싣지 않는다 (2026-12-26 결정)
+SERVICE_KW = ["의사", "의료진", "전문의", "전공의", "레지던트", "수련생", "진료교수", "진료전담", "(진료)교수", "임상교수", "교수요원", "간호", "요양보호사",
+              "치료사", "병리사", "심리사", "심리전문가", "방사선사", "위생사", "응급구조사", "영양사", "약사", "약무", "조리",
+              "미화", "청소", "경비", "운전직", "운전원", "운전기사", "노무원", "일용", "보안직", "보안요원", "보안, 청소", "조경"]
+
+
+def fetch_retry(url, tries=5, timeout=20):
+    """공공데이터포털은 접속이 가끔 끊기므로 연결 오류일 때만 간격을 늘려 다시 시도한다."""
+    for n in range(1, tries + 1):
+        try:
+            return fetch_url(url, timeout=timeout)
+        except urllib.error.HTTPError:
+            raise  # 키 오류 등 서버가 답한 경우는 다시 시도해도 같다
+        except OSError as e:
+            print(f"  [WARN] ALIO try {n}/{tries}: {e}")
+            if n == tries:
+                raise
+            time.sleep(5 * n)
+
+
+def fetch_alio_rows(key):
+    """접수 중인 공고 전체를 돌려준다. 중간에 하나라도 실패하면 예외를 던진다."""
+    key = urllib.parse.unquote(key.strip())  # 인코딩 키, 디코딩 키 모두 허용
+    rows = []
+    for page in range(1, ALIO_MAX_PAGES + 1):
+        qs = urllib.parse.urlencode({
+            "serviceKey": key, "resultType": "json", "ongoingYn": "Y",
+            "numOfRows": ALIO_PAGE, "pageNo": page,
+        })
+        res = json.loads(fetch_retry(f"{ALIO_API}?{qs}").decode("utf-8"))
+        if str(res.get("resultCode")) != "200":
+            raise RuntimeError(f"ALIO API resultCode={res.get('resultCode')} {res.get('resultMsg', '')}")
+        got = res.get("result") or []
+        rows.extend(got)
+        if not got or page * ALIO_PAGE >= int(res.get("totalCount") or 0):
+            return rows
+    print(f"  [WARN] ALIO: only the first {ALIO_MAX_PAGES} pages were read")
+    return rows
+
+
+def split_list(v):
+    return [x.strip() for x in str(v or "").split(",") if x.strip()]
+
+
+def with_rest(names):
+    return "" if not names else names[0] if len(names) == 1 else f"{names[0]} 외 {len(names) - 1}"
+
+
+def ymd(v):
+    m = re.fullmatch(r"(\d{4})-?(\d{2})-?(\d{2})", str(v or "").strip())
+    return "-".join(m.groups()) if m else ""
+
+
+def alio_item(row, listed=None):
+    """API 한 건을 허브의 채용 항목으로 바꾼다. 싣지 않을 공고는 None.
+
+    listed: 이미 실려 있는 공고의 분류. 마감 전이면 그 자리에 그대로 둔다.
+    """
+    sn = str(row.get("recrutPblntSn") or "").strip()
+    title = clean_text(row.get("recrutPbancTtl"))
+    org = clean_text(row.get("instNm"))
+    deadline = ymd(row.get("pbancEndYmd"))
+    if not sn.isdigit() or not title or not org or not deadline or deadline < TODAY:
+        return None
+    regions = split_list(row.get("workRgnNmLst"))
+    emps = split_list(row.get("hireTypeNmLst"))
+    ncs = split_list(row.get("ncsCdNmLst"))
+    dg = [x for x in regions if x.startswith(DG_REGIONS)]
+    if dg:  # 대구·경북을 앞에 표시
+        regions = dg + [x for x in regions if x not in dg]
+    area = "dg" if dg else "nat"
+    body = title.replace(org, " ")  # 기관명의 "연구원"이 직무로 잡히지 않게 한다
+    # 여러 직무를 묶어 뽑는 공고는 기술직이 일부 섞여 있어도 첨단 분야로 보지 않는다
+    tech = has_kw(body, TECH_KW) or (len(ncs) <= 2 and bool(TECH_NCS & set(ncs)))
+    if listed in ALIO_BUCKETS:
+        section = listed
+    elif has_kw(body, SERVICE_KW):
+        return None
+    elif has_kw(body, RESEARCH_KW):
+        section = f"staff_{area}"
+    elif tech:
+        section = f"stu_adv_{area}"
+    elif dg or has_kw(f"{body} {' '.join(emps)}", ENTRY_KW):
+        section = f"stu_gen_{area}"
+    else:
+        return None  # 전국 일반직은 신입·인턴만 싣는다
+    region, emp = with_rest(regions), with_rest(emps)
+    begin = ymd(row.get("pbancBgngYmd"))
+    return {
+        "src": "alio", "id": sn, "title": title, "url": ALIO_VIEW + sn, "org": org,
+        "region": region, "emp": emp, "deadline": deadline,
+        "period": f"{begin} ~ {deadline}" if begin else "",
+        "summary": " · ".join(x for x in (org, region and f"근무지 {region}", emp) if x),
+        "section": section,
+    }
+
+
+def merge_alio(jobs, rows):
+    """잡알리오 항목만 최신 목록으로 바꾼다. 다른 출처의 항목은 건드리지 않는다. 새로 추가한 건수를 돌려준다."""
+    old = {str(j.get("id")): j.get("section") or b
+           for b, items in jobs.items() if isinstance(items, list)
+           for j in items if j.get("src") == "alio"}
+    fresh = {}
+    for row in rows:
+        it = alio_item(row, old.get(str(row.get("recrutPblntSn"))))
+        if it:
+            fresh[it["id"]] = it
+    if not fresh:
+        raise RuntimeError("ALIO API returned no usable postings")
+    shown = set()
+    print("  ALIO usable:", {b: sum(x["section"] == b for x in fresh.values()) for b in ALIO_BUCKETS})
+    for b in ALIO_BUCKETS:
+        mine = sorted((x for x in fresh.values() if x["section"] == b), key=lambda x: int(x["id"]), reverse=True)
+        mine = mine[:ALIO_CAPS.get(b, len(mine))]  # 새로 올라온 공고 우선
+        shown.update(x["id"] for x in mine)
+        others = [j for j in jobs.get(b) or [] if j.get("src") != "alio"]
+        jobs[b] = sorted(others + mine, key=lambda x: str(x.get("deadline") or "9999"))
+    return len(shown - set(old))
+
+
+def update_jobs(data):
+    """채용공고를 갱신하고 성공 여부를 돌려준다."""
+    key = os.environ.get("DATA_GO_KR_KEY", "").strip()
+    if not key:
+        print("::warning::DATA_GO_KR_KEY 가 없어 새 채용공고를 추가하지 못했습니다.")
+        return False
+    try:
+        rows = fetch_alio_rows(key)
+        added = merge_alio(data.setdefault("jobs", {}), rows)
+    except Exception as e:
+        print(f"::warning::채용공고 갱신 실패, 기존 목록 유지: {type(e).__name__}: {str(e).replace(key, '***')}")
+        return False
+    print(f"  [OK] ALIO jobs: fetched={len(rows)}, added={added}")
+    return True
+
+
 def main():
     repo_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     data_path = repo_root / "data" / "hub_data.js"
@@ -318,6 +472,8 @@ def main():
 
     data["clusters"] = recent
 
+    jobs_ok = update_jobs(data)
+
     # Prune expired jobs/lnotices safely (never empty a non-empty bucket)
     if isinstance(data.get("jobs"), dict):
         for k, v in list(data["jobs"].items()):
@@ -338,7 +494,8 @@ def main():
     # Update meta
     meta = data.setdefault("meta", {})
     meta["built"] = NOW.strftime("%Y-%m-%dT%H:%M+09:00")
-    meta["jobs_issue"] = TODAY
+    if jobs_ok:  # 기준일은 채용공고를 실제로 확인한 날에만 바꾼다
+        meta["jobs_issue"] = TODAY
     meta["items"] = max(int(meta.get("items", 0)), len(recent)) + added
 
     out_str = f"{prefix} {json.dumps(data, ensure_ascii=False)};\n"
