@@ -1071,7 +1071,7 @@
           <div class="subs-box">
             <div class="sh">
               <span>뉴스레터 구독</span>
-              <a id="subAllSide" href="https://page.stibee.com/subscriptions/537416?groupIds=541642,541643,541644,541645" target="_blank" rel="noopener">4종 전체 →</a>
+              <a id="subAllSide" href="https://docs.google.com/forms/d/e/1FAIpQLSeN2uApPxECMH4AzosyBpKb_sMGwSRSlUR6NuXzFb3Wr03itA/viewform?usp=pp_url&amp;entry.200315066=KNU%20%EB%B6%80%ED%8A%B8%EC%BA%A0%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%EC%9B%94%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=%EC%B1%84%EC%9A%A9%C2%B7%EC%B7%A8%EC%97%85%20%EB%B8%8C%EB%A6%AC%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%ED%99%94%C2%B7%EB%AA%A9%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=%EB%8C%80%ED%95%99%EC%A0%95%EC%B1%85%20%EB%B8%8C%EB%A6%AC%ED%95%91%20%28%EB%A7%A4%EC%A3%BC%20%EC%88%98%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=UNIQ%20%EB%8C%80%ED%95%99%EA%B2%BD%EC%9F%81%EB%A0%A5%20%28%EB%A7%A4%EC%9B%94%2015%EC%9D%BC%29" target="_blank" rel="noopener">4종 전체 →</a>
             </div>
             <div id="subs"></div>
             <div class="sn" id="sn"></div>
@@ -1153,7 +1153,7 @@
           <strong>유학생 인텔리전스 오픈 소식을 가장 먼저 받아보세요</strong>
           <p>현재 운영 중인 대학정책(수)·채용(화/목)·대학경쟁력(월간) 뉴스레터 구독 시 유학생 브리핑 오픈 안내를 함께 보내드립니다.</p>
         </div>
-        <a class="intl-cta-btn" href="https://page.stibee.com/subscriptions/537416?groupIds=541642,541643,541644,541645" target="_blank" rel="noopener">무료 구독 신청 →</a>
+        <a class="intl-cta-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeN2uApPxECMH4AzosyBpKb_sMGwSRSlUR6NuXzFb3Wr03itA/viewform?usp=pp_url&amp;entry.200315066=KNU%20%EB%B6%80%ED%8A%B8%EC%BA%A0%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%EC%9B%94%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=%EC%B1%84%EC%9A%A9%C2%B7%EC%B7%A8%EC%97%85%20%EB%B8%8C%EB%A6%AC%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%ED%99%94%C2%B7%EB%AA%A9%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=%EB%8C%80%ED%95%99%EC%A0%95%EC%B1%85%20%EB%B8%8C%EB%A6%AC%ED%95%91%20%28%EB%A7%A4%EC%A3%BC%20%EC%88%98%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=UNIQ%20%EB%8C%80%ED%95%99%EA%B2%BD%EC%9F%81%EB%A0%A5%20%28%EB%A7%A4%EC%9B%94%2015%EC%9D%BC%29" target="_blank" rel="noopener">무료 구독 신청 →</a>
       </section>
     </div>
   </div>
@@ -1484,7 +1484,7 @@
       $("ad").hidden = false;
     }
 
-    const allSubUrl = D.subscribe.all_url || "https://page.stibee.com/subscriptions/537416?groupIds=541642,541643,541644,541645";
+    const allSubUrl = D.subscribe.all_url || "https://docs.google.com/forms/d/e/1FAIpQLSeN2uApPxECMH4AzosyBpKb_sMGwSRSlUR6NuXzFb3Wr03itA/viewform?usp=pp_url&entry.200315066=KNU%20%EB%B6%80%ED%8A%B8%EC%BA%A0%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%EC%9B%94%EC%9A%94%EC%9D%BC%29&entry.200315066=%EC%B1%84%EC%9A%A9%C2%B7%EC%B7%A8%EC%97%85%20%EB%B8%8C%EB%A6%AC%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%ED%99%94%C2%B7%EB%AA%A9%EC%9A%94%EC%9D%BC%29&entry.200315066=%EB%8C%80%ED%95%99%EC%A0%95%EC%B1%85%20%EB%B8%8C%EB%A6%AC%ED%95%91%20%28%EB%A7%A4%EC%A3%BC%20%EC%88%98%EC%9A%94%EC%9D%BC%29&entry.200315066=UNIQ%20%EB%8C%80%ED%95%99%EA%B2%BD%EC%9F%81%EB%A0%A5%20%28%EB%A7%A4%EC%9B%94%2015%EC%9D%BC%29";
     $("subAllSide").href = allSubUrl;
     $("subs").innerHTML = D.subscribe.groups.map(g =>
       `<a class="sitem" href="${esc(g.url)}" target="_blank" rel="noopener"><strong>${esc(g.label)}</strong><small>${esc(g.sub)}</small></a>`
