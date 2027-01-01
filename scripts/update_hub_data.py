@@ -581,6 +581,20 @@ def update_startup(data):
     return True
 
 
+def drop_saramin(data):
+    """사람인 공고는 게재 허락을 확인할 때까지 싣지 않는다 (2027-01-01 교수님 지시). 뺀 건수를 돌려준다."""
+    def ok(j):
+        return not (isinstance(j, dict) and (j.get("site") == "사람인" or "saramin.co.kr" in json.dumps(j).lower()))
+    lists = [(data.get("jobs") or {}, k) for k in data.get("jobs") or {}] + [(data, "lnotices"), (data, "clusters")]
+    dropped = 0
+    for box, k in lists:
+        if isinstance(box.get(k), list):
+            kept = [j for j in box[k] if ok(j)]
+            dropped += len(box[k]) - len(kept)
+            box[k] = kept
+    return dropped
+
+
 def main():
     repo_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     data_path = repo_root / "data" / "hub_data.js"
@@ -671,6 +685,7 @@ def main():
 
     jobs_ok = update_jobs(data)
     startup_ok = update_startup(data)
+    print(f"  Saramin postings removed: {drop_saramin(data)}")
 
     # Prune expired jobs/lnotices safely (never empty a non-empty bucket)
     if isinstance(data.get("jobs"), dict):
