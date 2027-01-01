@@ -84,6 +84,17 @@ def fetch_url(url, timeout=12):
         return resp.read()
 
 
+def fetch_feed(url):
+    """언론 RSS는 접속이 끊기면 한 번만 더 받는다."""
+    try:
+        return fetch_url(url)
+    except urllib.error.HTTPError:
+        raise
+    except OSError:
+        time.sleep(4)
+        return fetch_url(url, timeout=20)
+
+
 def clean_text(s):
     if not s:
         return ""
@@ -505,7 +516,7 @@ def main():
     ok_feeds = 0
     for name, url, hf, hs in DIRECT_FEEDS:
         try:
-            xml_bytes = fetch_url(url)
+            xml_bytes = fetch_feed(url)
             got = parse_rss_items(xml_bytes, name, hf, hs, is_gnews=False, limit=30)
             fetched.extend(got)
             ok_feeds += 1
@@ -516,7 +527,7 @@ def main():
     for q, hf, hs in GNEWS_QUERIES:
         url = "https://news.google.com/rss/search?q=" + urllib.parse.quote(q) + "&hl=ko&gl=KR&ceid=KR:ko"
         try:
-            xml_bytes = fetch_url(url)
+            xml_bytes = fetch_feed(url)
             got = parse_rss_items(xml_bytes, "Google News", hf, hs, is_gnews=True, limit=18)
             fetched.extend(got)
             ok_feeds += 1
