@@ -330,11 +330,16 @@ def prune_expired(items, min_keep=1):
 # job.alio.go.kr 은 해외 서버 접속이 막히는 경우가 많아 공식 오픈API를 쓴다.
 # 인증키는 저장소 Secret DATA_GO_KR_KEY 로만 전달한다. 키가 없거나 조회에 실패하면 기존 목록을 그대로 둔다.
 ALIO_API = "https://apis.data.go.kr/1051000/recruitment/list"
+ALIO_DETAIL_API = "https://apis.data.go.kr/1051000/recruitment/detail"
 ALIO_VIEW = "https://job.alio.go.kr/recruitview.do?idx="
+ALIO_DETAIL_MAX = 120      # 하루 호출 한도(개발계정 1,000회) 안에서 쓴다
+ALIO_DETAIL_SECONDS = 240  # 상세 조회가 길어져도 전체 갱신을 막지 않게 한다
+ALIO_DETAIL_KEYS = ("qual", "pref", "notice_file", "detail_at")
 ALIO_PAGE = 100
 ALIO_MAX_PAGES = 20
 ALIO_BUCKETS = ("staff_dg", "staff_nat", "stu_adv_dg", "stu_adv_nat", "stu_gen_dg", "stu_gen_nat")
 ALIO_CAPS = {"staff_nat": 30, "stu_adv_nat": 30, "stu_gen_nat": 20}  # 대구·경북은 건수 제한 없음
+ALIO_KEEP = 2  # 이미 실린 공고는 마감까지 남기되, 상한의 두 배를 넘지 않게 한다
 DG_REGIONS = ("대구", "경북", "경상북도")
 RESEARCH_KW = ["연구원", "연구직", "연구위원", "교수", "박사후", "석사후", "포닥", "Post-Doc", "박사급"]
 ENTRY_KW = ["인턴", "신입", "체험형", "채용형"]
@@ -429,9 +434,14 @@ def alio_item(row, listed=None):
         return None  # 전국 일반직은 신입·인턴만 싣는다
     region, emp = with_rest(regions), with_rest(emps)
     begin = ymd(row.get("pbancBgngYmd"))
+    site = str(row.get("srcUrl") or "").strip()
     return {
         "src": "alio", "id": sn, "title": title, "url": ALIO_VIEW + sn, "org": org,
         "region": region, "emp": emp, "deadline": deadline,
+        "edu": with_rest(split_list(row.get("acbgCondNmLst"))),
+        "recruit_type": clean_text(row.get("recrutSeNm")),
+        "headcount": clean_text(str(row.get("recrutNope") or "")),
+        "org_url": site if site.lower().startswith(("http://", "https://")) else "",
         "period": f"{begin} ~ {deadline}" if begin else "",
         "summary": " · ".join(x for x in (org, region and f"근무지 {region}", emp) if x),
         "section": section,
@@ -440,13 +450,17 @@ def alio_item(row, listed=None):
 
 def merge_alio(jobs, rows):
     """잡알리오 항목만 최신 목록으로 바꾼다. 다른 출처의 항목은 건드리지 않는다. 새로 추가한 건수를 돌려준다."""
-    old = {str(j.get("id")): j.get("section") or b
-           for b, items in jobs.items() if isinstance(items, list)
-           for j in items if j.get("src") == "alio"}
+    before = {str(j.get("id")): (j, j.get("section") or b)
+              for b, items in jobs.items() if isinstance(items, list)
+              for j in items if j.get("src") == "alio"}
+    old = {sn: section for sn, (_, section) in before.items()}
     fresh = {}
     for row in rows:
         it = alio_item(row, old.get(str(row.get("recrutPblntSn"))))
         if it:
+            prev = before.get(it["id"], ({}, ""))[0]
+            if (prev.get("title"), prev.get("deadline")) == (it["title"], it["deadline"]):  # 공고가 바뀌면 상세를 다시 받는다
+                it.update({k: prev[k] for k in ALIO_DETAIL_KEYS if k in prev})
             fresh[it["id"]] = it
     if not fresh:
         raise RuntimeError("ALIO API returned no usable postings")
@@ -454,11 +468,49 @@ def merge_alio(jobs, rows):
     print("  ALIO usable:", {b: sum(x["section"] == b for x in fresh.values()) for b in ALIO_BUCKETS})
     for b in ALIO_BUCKETS:
         mine = sorted((x for x in fresh.values() if x["section"] == b), key=lambda x: int(x["id"]), reverse=True)
-        mine = mine[:ALIO_CAPS.get(b, len(mine))]  # 새로 올라온 공고 우선
+        cap = ALIO_CAPS.get(b)
+        if cap:  # 새로 올라온 공고 우선. 이미 실린 공고는 상한에 밀려 마감 전에 사라지지 않게 한다
+            mine = (mine[:cap] + [x for x in mine[cap:] if x["id"] in old])[:cap * ALIO_KEEP]
         shown.update(x["id"] for x in mine)
         others = [j for j in jobs.get(b) or [] if j.get("src") != "alio"]
         jobs[b] = sorted(others + mine, key=lambda x: str(x.get("deadline") or "9999"))
     return len(shown - set(old))
+
+
+def alio_detail(key, sn):
+    """공고 한 건의 지원 자격, 우대 사항, 공고문 첨부 주소를 돌려준다. 빈 항목은 넣지 않는다."""
+    qs = urllib.parse.urlencode({"serviceKey": urllib.parse.unquote(key.strip()), "resultType": "json", "sn": sn})
+    res = json.loads(fetch_retry(f"{ALIO_DETAIL_API}?{qs}", tries=2, timeout=12).decode("utf-8"))
+    row = res.get("result")
+    if str(res.get("resultCode")) != "200" or not isinstance(row, dict):
+        raise RuntimeError(f"ALIO detail resultCode={res.get('resultCode')}")
+    if str(row.get("recrutPblntSn")) != str(sn):
+        raise RuntimeError("ALIO detail: 다른 공고가 옴")
+    files = [f.get("file") if isinstance(f.get("file"), dict) else f for f in row.get("files") or [] if isinstance(f, dict)]
+    notice = next((str(f.get("url") or "") for f in files if f.get("atchFileType") == "A"), "")
+    out = {
+        "qual": clean_text(row.get("aplyQlfcCn"))[:400],
+        "pref": clean_text(row.get("prefCn"))[:200],
+        "notice_file": notice if notice.startswith("https://") else "",
+    }
+    return {k: v for k, v in out.items() if v} | {"detail_at": TODAY}
+
+
+def add_alio_details(jobs, key):
+    """상세를 아직 받지 않은 잡알리오 공고만 조회한다. 실패해도 목록은 그대로 둔다. 받은 건수를 돌려준다."""
+    todo = [j for b in ALIO_BUCKETS for j in jobs.get(b) or [] if j.get("src") == "alio" and not j.get("detail_at")]
+    got, failed, start = 0, 0, time.monotonic()
+    for j in todo[:ALIO_DETAIL_MAX]:
+        if failed >= 3 or time.monotonic() - start > ALIO_DETAIL_SECONDS:
+            break
+        try:
+            j.update(alio_detail(key, j["id"]))
+            got, failed = got + 1, 0
+        except Exception as e:
+            failed += 1
+            print(f"  [WARN] ALIO detail {j.get('id')}: {type(e).__name__}")  # 주소에 키가 있어 내용은 찍지 않는다
+    print(f"  ALIO details: {got}/{len(todo)}")
+    return got
 
 
 def update_jobs(data):
@@ -474,6 +526,7 @@ def update_jobs(data):
         print(f"::warning::채용공고 갱신 실패, 기존 목록 유지: {type(e).__name__}: {str(e).replace(key, '***')}")
         return False
     print(f"  [OK] ALIO jobs: fetched={len(rows)}, added={added}")
+    add_alio_details(data["jobs"], key)
     return True
 
 
@@ -581,6 +634,131 @@ def update_startup(data):
     return True
 
 
+# ── 기업 공식 채용 (외국계·기술기업) 자동 추가 ────────────────────────
+# 기업이 채용 페이지용으로 공개한 주소(Greenhouse·Lever·Ashby·Breezy)를 읽는다. 인증키가 필요 없다.
+# 제목·근무지·게시일과 원문 링크만 싣고 공고 본문은 저장하지 않는다. 대부분 마감일이 없어 게시일을 함께 보인다.
+CO_BOARDS = [  # (방식, 기업 식별자, 표시 이름)
+    ("gh", "seoulrobotics", "서울로보틱스"), ("bz", "bear-robotics", "베어로보틱스"), ("ab", "42dot", "42dot"),
+    ("gh", "lgairesearch", "LG AI연구원"), ("gh", "furiosaai", "퓨리오사AI"), ("ab", "twelve-labs", "트웰브랩스"),
+    ("ab", "friendliai", "프렌들리AI"), ("lv", "zoyi", "채널코퍼레이션"), ("gh", "daangn", "당근"),
+    ("gh", "coupang", "쿠팡"), ("gh", "krafton", "크래프톤"), ("gh", "moloco", "몰로코"), ("gh", "sendbird", "센드버드"),
+    ("ab", "openai", "OpenAI"), ("gh", "anthropic", "Anthropic"), ("ab", "cohere", "Cohere"), ("ab", "applied", "Applied Intuition"),
+    ("lv", "palantir", "Palantir"), ("gh", "databricks", "Databricks"), ("ab", "snowflake", "Snowflake"),
+    ("gh", "datadog", "Datadog"), ("gh", "mongodb", "MongoDB"), ("gh", "gitlab", "GitLab"), ("gh", "elastic", "Elastic"),
+    ("gh", "dataiku", "Dataiku"), ("gh", "commvault", "Commvault"), ("gh", "purestorage", "Pure Storage"), ("gh", "celonis", "Celonis"),
+    ("gh", "okta", "Okta"), ("gh", "zscaler", "Zscaler"), ("gh", "tenstorrent", "Tenstorrent"), ("gh", "verkada", "Verkada"),
+    ("ab", "uipath", "UiPath"), ("ab", "sierra", "Sierra"), ("ab", "elevenlabs", "ElevenLabs"), ("ab", "notion", "Notion"),
+    ("gh", "figma", "Figma"), ("gh", "riotgames", "Riot Games"), ("gh", "roblox", "Roblox"), ("lv", "xsolla", "Xsolla"),
+    ("gh", "agoda", "Agoda"), ("gh", "airbnb", "Airbnb"), ("ab", "airwallex", "Airwallex"), ("gh", "payoneer", "Payoneer"),
+    ("gh", "thetradedesk", "The Trade Desk"), ("gh", "braze", "Braze"), ("gh", "appsflyer", "AppsFlyer"), ("ab", "speak", "스픽"),
+]
+CO_URL = {
+    "gh": "https://boards-api.greenhouse.io/v1/boards/{}/jobs",
+    "lv": "https://api.lever.co/v0/postings/{}?mode=json",
+    "ab": "https://api.ashbyhq.com/posting-api/job-board/{}",
+    "bz": "https://{}.breezy.hr/json",
+}
+CO_BUCKET = "co_kr"
+CO_ROW = {"id": "jobs_co", "label": "외국계·기술기업", "group": "취·창업", "jobs": [CO_BUCKET]}
+CO_DAYS = 180      # 게시한 지 오래된 공고는 이미 채용이 끝났을 수 있어 싣지 않는다
+CO_PER_COMPANY = 12
+CO_CAPS = {"coupang": 5}  # 공고가 수백 건인 기업이 목록을 덮지 않게 한다
+CO_ROBOT = {"seoulrobotics", "bear-robotics"}
+CO_DOMESTIC = CO_ROBOT | {"42dot", "lgairesearch", "furiosaai", "twelve-labs", "friendliai", "zoyi", "daangn", "coupang", "krafton", "moloco", "sendbird", "speak"}
+CO_TECH = re.compile(r"engineer|developer|엔지니어|개발|설계|연구", re.I)
+CO_FIRST = re.compile(r"(?<![a-z])(ai|ml|llm|nlp|npu|amr|slam)(?![a-z])|robot|autonom|self-driving|machine learning|deep learning|computer vision|research|scientist|perception|로봇|로보틱스|자율주행|인공지능|머신러닝|딥러닝|연구", re.I)
+CO_KEEP_DAYS = 3   # 접속이 안 된 기업의 기존 공고를 남겨 두는 기간
+CO_KR = re.compile(r"korea|seoul|pangyo|seongnam|busan|daegu|daejeon|incheon|suwon|changwon|hwaseong|gyeong|한국|서울|판교|부산|대구|대전|인천|경기|경북|경남", re.I)
+CO_POOL = re.compile(r"talent (pool|community|network)|general application|expression of interest|인재풀|인재 풀|관심등록|Bangkok Based", re.I)
+
+
+def iso_day(v):
+    """ISO 문자열 또는 밀리초를 한국 날짜로 바꾼다. 읽지 못하면 빈 값."""
+    try:
+        if isinstance(v, (int, float)):
+            return datetime.datetime.fromtimestamp(v / 1000, KST).strftime("%Y-%m-%d")
+        dt = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return (dt.astimezone(KST) if dt.tzinfo else dt).strftime("%Y-%m-%d")
+    except (ValueError, OverflowError, OSError):
+        return ""
+
+
+def co_rows(kind, res):
+    """네 방식의 응답을 (제목, 근무지 목록, 주소, 마감일, 게시일)로 맞춘다."""
+    if kind == "gh":
+        for j in res["jobs"]:
+            yield j["title"], re.split(r"\s*;\s*", (j.get("location") or {}).get("name") or ""), j["absolute_url"], iso_day(j.get("application_deadline")), iso_day(j.get("first_published"))
+    elif kind == "lv":
+        for j in res:
+            c = j.get("categories") or {}
+            yield j["text"], c.get("allLocations") or [c.get("location") or ""], j["hostedUrl"], "", iso_day(j.get("createdAt"))
+    elif kind == "ab":
+        for j in res["jobs"]:
+            if j.get("isListed", True):
+                yield j["title"], [j.get("location") or ""] + [x.get("location") or "" for x in j.get("secondaryLocations") or []], j["jobUrl"], "", iso_day(j.get("publishedAt"))
+    else:
+        for j in res:
+            yield j["name"], [x.get("name") or "" for x in j.get("locations") or [j.get("location") or {}]], j["url"], "", iso_day(j.get("published_date"))
+
+
+def co_items(kind, token, org, res):
+    """국내에서 일하는 최근 공고만 새 것부터 고른다."""
+    oldest = (NOW - datetime.timedelta(days=CO_DAYS)).strftime("%Y-%m-%d")
+    out = {}
+    for title, locs, url, deadline, posted in co_rows(kind, res):
+        title = clean_text(title)
+        kr = [x for x in locs if CO_KR.search(x) or x.endswith(", KR")]
+        if not title or not kr or len(locs) > 3 or CO_POOL.search(title) or not url.startswith("https://"):
+            continue
+        if not posted or posted < oldest or (deadline and deadline < TODAY):
+            continue
+        out.setdefault((title, kr[0]), {
+            "src": "co", "id": f"{token}:{url.rstrip('/').rsplit('/', 1)[-1]}", "co": token, "title": title, "url": url, "org": org,
+            "region": clean_text(kr[0]), "deadline": deadline, "posted": posted, "seen": TODAY,
+            "f": [k for k, kws in FIELD_KW.items() if has_kw(title, kws)], "section": CO_BUCKET,
+        })
+    items = sorted(out.values(), key=lambda x: x["posted"], reverse=True)
+    return sorted(items, key=co_tier)[:CO_CAPS.get(token, CO_PER_COMPANY)]
+
+
+def co_tier(j):
+    """0: 로봇·AI·연구 직무, 1: 외국계 기업의 다른 직무, 2: 국내 기업의 다른 직무"""
+    if CO_TECH.search(j["title"]) and j["co"] in CO_ROBOT or CO_FIRST.search(j["title"]):
+        return 0
+    return 2 if j["co"] in CO_DOMESTIC else 1
+
+
+def co_order(items):
+    """로봇·AI·연구직, 외국계, 나머지 순서로 놓고 그 안에서는 기업마다 한 건씩 돌아가며 싣는다."""
+    board = {token: n for n, (_, token, _) in enumerate(CO_BOARDS)}
+    seen, keyed = {}, []
+    for j in sorted(items, key=lambda x: x["posted"], reverse=True):
+        k = (co_tier(j), j["co"])
+        seen[k] = seen.get(k, 0) + 1
+        keyed.append(((k[0], seen[k], board.get(j["co"], 999)), j))
+    return [j for _, j in sorted(keyed, key=lambda x: x[0])]
+
+
+def update_companies(data):
+    """기업마다 따로 받는다. 접속이 안 된 기업은 기존 공고를 며칠만 남긴다."""
+    jobs = data.setdefault("jobs", {})
+    old, items, failed = jobs.get(CO_BUCKET) or [], [], []
+    keep = (NOW - datetime.timedelta(days=CO_KEEP_DAYS)).strftime("%Y-%m-%d")
+    for kind, token, org in CO_BOARDS:
+        try:
+            items += co_items(kind, token, org, json.loads(fetch_url(CO_URL[kind].format(token), timeout=25).decode("utf-8")))
+        except Exception as e:
+            failed.append(f"{token}({type(e).__name__})")
+            items += [j for j in old if j.get("co") == token and str(j.get("seen")) >= keep]
+    jobs[CO_BUCKET] = co_order(items)
+    rows = data.setdefault("rows", [])
+    if not any(r.get("id") == CO_ROW["id"] for r in rows):
+        at = next((n + 1 for n, r in enumerate(rows) if r.get("id") == "jobs_gen"), len(rows))
+        rows.insert(at, dict(CO_ROW))
+    print(f"  Company boards: {len(items)} postings, {len({j['co'] for j in items})} companies, failed={failed}")
+    return len(failed) < len(CO_BOARDS)
+
+
 def drop_saramin(data):
     """사람인 공고는 게재 허락을 확인할 때까지 싣지 않는다 (2027-01-01 교수님 지시). 뺀 건수를 돌려준다."""
     def ok(j):
@@ -685,6 +863,7 @@ def main():
 
     jobs_ok = update_jobs(data)
     startup_ok = update_startup(data)
+    update_companies(data)
     print(f"  Saramin postings removed: {drop_saramin(data)}")
 
     # Prune expired jobs/lnotices safely (never empty a non-empty bucket)

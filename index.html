@@ -1294,6 +1294,7 @@
           ${btn("jobs_staff", "교수·연구원·직원")}
           ${btn("jobs_adv", "첨단융합 채용")}
           ${btn("jobs_gen", "일반 채용")}
+          ${ROW.jobs_co ? btn("jobs_co", "외국계·기술기업") : ""}
           ${btn("startup", "창업·K-Startup")}
           ${btn("industry", "산업계·스타트업")}
           ${btn("intern", "현장실습·인턴")}
@@ -1347,7 +1348,10 @@
           ${j.org ? `<span>${esc(j.org)}</span>` : ""}
           ${j.region ? `<span>${esc(j.region)}</span>` : ""}
           ${j.deadline ? `<span class="num">마감 ${esc(j.deadline)}</span>` : ""}
+          ${j.src === "co" ? `${j.deadline ? "" : "<span>마감일 미표기</span>"}<span class="num">게시 ${esc(j.posted)}</span>` : ""}
+          ${j.src === "alio" && j.edu ? `<span>학력 ${esc(j.edu)}</span>` : ""}
         </div>
+        ${j.qual ? `<div class="sum">지원 자격: ${esc(j.qual.length > 120 ? j.qual.slice(0, 120) + "…" : j.qual)}</div>` : ""}
       </article>`;
     }
 
@@ -1502,6 +1506,7 @@
         return;
       }
       S.row = b.dataset.r;
+      if (S.row === "jobs_co") S.col = "job"; // 이 분야는 채용만 있다
       draw();
     };
     $("cols").onclick = e => {

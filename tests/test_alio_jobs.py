@@ -60,6 +60,33 @@ class AlioTest(unittest.TestCase):
         hub.merge_alio(jobs, [row(i, "신입 채용") for i in range(1, 51)])
         self.assertEqual({int(j["id"]) for j in jobs["stu_gen_nat"]}, set(range(31, 51)))
 
+    def test_listed_posting_survives_cap(self):
+        jobs = {"stu_gen_nat": [{"src": "alio", "id": "1", "section": "stu_gen_nat"}]}
+        hub.merge_alio(jobs, [row(i, "신입 채용") for i in range(1, 51)])
+        self.assertEqual({int(j["id"]) for j in jobs["stu_gen_nat"]}, {1} | set(range(31, 51)))
+
+    def test_detail_is_kept_until_posting_changes(self):
+        old = hub.alio_item(row(1, "직원 채용", region="대구")) | {"qual": "학사 이상", "detail_at": "2027-01-01"}
+        jobs = {"stu_gen_dg": [dict(old)]}
+        hub.merge_alio(jobs, [row(1, "직원 채용", region="대구")])
+        self.assertEqual(jobs["stu_gen_dg"][0]["qual"], "학사 이상")
+        hub.merge_alio(jobs, [row(1, "직원 채용", region="대구", end="20991130")])
+        self.assertNotIn("detail_at", jobs["stu_gen_dg"][0])
+
+    def test_detail_fields(self):
+        res = {"resultCode": 200, "result": {"recrutPblntSn": 1, "aplyQlfcCn": "1. 학사 이상\r\n - 2027년 2월 졸업 예정자 포함",
+               "prefCn": None, "files": [{"atchFileType": "C", "url": "https://x/c"}, {"atchFileType": "A", "url": "https://x/a"}]}}
+        with mock.patch.object(hub, "fetch_url", lambda u, timeout=0: json.dumps(res).encode()):
+            d = hub.alio_detail("k", "1")
+            self.assertEqual(d, {"qual": "1. 학사 이상 - 2027년 2월 졸업 예정자 포함", "notice_file": "https://x/a", "detail_at": hub.TODAY})
+            self.assertRaises(RuntimeError, hub.alio_detail, "k", "2")
+
+    def test_detail_failure_stops_early_and_keeps_list(self):
+        jobs = {"stu_gen_dg": [{"src": "alio", "id": str(i)} for i in range(10)]}
+        with mock.patch.object(hub, "fetch_url", side_effect=ValueError) as m:
+            self.assertEqual(hub.add_alio_details(jobs, "k"), 0)
+        self.assertEqual((m.call_count, len(jobs["stu_gen_dg"])), (3, 10))
+
     def test_paging_and_key(self):
         urls = []
 
