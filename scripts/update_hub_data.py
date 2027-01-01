@@ -25,6 +25,10 @@ TODAY = NOW.strftime("%Y-%m-%d")
 CUTOFF_DATE = (NOW - datetime.timedelta(days=30)).strftime("%Y-%m-%d")
 EXPIRE_CUTOFF = (NOW - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 
+SAME_STORY = 0.62   # 제목이 이만큼 겹치면 같은 사건으로 본다
+NEWS_DAYS = 14      # 뉴스는 14일, 공고와 채용 기사는 30일 보관한다
+MAX_ITEMS = 4000
+
 UA = "Mozilla/5.0 (compatible; NovaTaskHubBot/3.0; +https://novatask.co.kr)"
 
 DIRECT_FEEDS = [
@@ -63,9 +67,12 @@ FIELD_KW = {
 }
 
 UNIV_KW = ["대학", "경북대", "글로컬", "RISE", "앵커", "교육부", "연구재단", "NRF", "교수", "캠퍼스", "대학원", "산학협력", "학술연구", "등록금", "입시"]
-BOOT_KW = ["부트캠프", "인재양성", "첨단산업 인재", "단기 집중교육", "ROS2", "KIAT", "경북대 로봇"]
-JOB_KW = ["채용", "모집", "구인", "인턴", "연구원 모집", "신입", "경력직", "공개채용", "연수생", "현장실습"]
-NOTICE_KW = ["모집", "공고", "지원사업", "채용", "신청", "접수", "선정", "참여기업"]
+BOOT_KW = ["부트캠프", "첨단산업 인재", "단기 집중교육", "ROS2", "경북대 로봇"]
+JOB_KW = ["채용", "구인", "인턴", "연구원 모집", "교수 초빙", "직원 모집", "신입사원", "경력직", "연수생 모집", "현장실습"]
+# 대학 입학 모집과 이미 끝난 일의 보도는 채용이나 사업공고가 아니다 (2027-01-01)
+ADMISSION_KW = ["정시", "수시", "입시", "신입생", "편입", "모집단위", "모집요강", "원서접수", "원서 접수", "경쟁률", "계약학과", "모집정지", "모집 중단", "수험생", "입학"]
+NOTICE_KW = ["모집", "공고", "공모", "지원사업", "채용", "접수", "참여기업"]
+DONE_KW = ["선정돼", "선정됐", "에 선정", "기관 선정", "대학 선정", "수상", "표창", "성료", "마무리", "업무협약", "MOU", "체결", "개최", "성과공유회", "수료식"]
 INDUSTRY_KW = ["기업", "스타트업", "투자 유치", "투자유치", "수주", "양산", "출시", "매출", "상장", "공급 계약", "MOU", "협약"]
 STARTUP_KW = ["창업", "예비창업", "초기창업", "액셀러레이팅", "스타트업 모집", "TIPS", "K-Startup"]
 INTERN_KW = ["현장실습", "인턴", "인턴십", "체험형", "연수생"]
@@ -129,13 +136,17 @@ def classify(title, summary, hint_f, hint_sec, source_name):
     secs = list(dict.fromkeys(hint_sec))
     if "university" not in secs and has_kw(text, UNIV_KW):
         secs.append("university")
-    if "bootcamp" not in secs and has_kw(text, BOOT_KW):
-        secs.append("bootcamp")
-    is_job = has_kw(title, JOB_KW) or (source_name in ("공공기관 채용(ALIO)",) and has_kw(text, JOB_KW))
+    if has_kw(text, BOOT_KW):
+        if "bootcamp" not in secs:
+            secs.append("bootcamp")
+    elif "bootcamp" in secs:  # 검색어에 걸렸어도 내용이 부트캠프가 아니면 뺀다
+        secs.remove("bootcamp")
+    closed = has_kw(title, ADMISSION_KW) or has_kw(title, DONE_KW)
+    is_job = (has_kw(title, JOB_KW) and not closed) or (source_name in ("공공기관 채용(ALIO)",) and has_kw(text, JOB_KW))
     if "jobs" not in secs and is_job:
         secs.append("jobs")
 
-    is_notice = source_name in ("기업마당", "K-Startup", "공공기관 채용(ALIO)") or has_kw(title, NOTICE_KW)
+    is_notice = source_name in ("기업마당", "K-Startup", "공공기관 채용(ALIO)") or (has_kw(title, NOTICE_KW) and not closed)
     k = "notice" if is_notice else "news"
     jb = 1 if is_job else 0
 
@@ -157,6 +168,69 @@ def classify(title, summary, hint_f, hint_sec, source_name):
         rows.append("intern")
 
     return fields, secs, rows, k, jb
+
+
+def relabel(c):
+    """이미 실린 기사에도 지금 분류 기준을 적용한다. 뉴스레터에서 옮긴 항목(lt)은 사람이 고른 것이라 두고 간다."""
+    if c.get("lt"):
+        return
+    src = (c.get("src") or [{}])[0].get("n", "")
+    fields, secs, rows, k, jb = classify(c.get("t", ""), c.get("s"), c.get("f") or [], [s for s in c.get("sec") or [] if s != "jobs"], src)
+    c.update(f=fields, sec=secs, r=rows, k=k, jb=jb)
+
+
+def grams(title):
+    t = norm_title(re.sub(r"^\s*(\[[^\]]*\]\s*)+", "", title or ""))
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+
+def who(title):
+    """제목의 대학 이름과 앞머리 지역. 서로 다르면 비슷한 제목이라도 다른 소식이다."""
+    univ = {x.replace("국립", "") for x in re.findall(r"([가-힣A-Z]{2,}대)(?:학교)?(?![가-힣])", title or "")}
+    head = re.match(r"\s*\[([^\]]+)\]", title or "")
+    return univ, head.group(1) if head else ""
+
+
+def different(a, b):
+    (ua, ha), (ub, hb) = who(a.get("t")), who(b.get("t"))
+    return a.get("k") != b.get("k") or bool(ua and ub and not ua & ub) or bool(a.get("k") == "notice" and ha != hb and ha and hb)
+
+
+def merge_same_story(items):
+    """사흘 안에 나온 비슷한 제목을 한 기사로 묶고, 나머지 매체는 출처 목록에 더한다. 묶은 건수를 돌려준다."""
+    index, kept, merged = {}, [], 0
+    for c in sorted(items, key=lambda x: (not x.get("lt"), str(x.get("d", "")))):
+        g, hits = grams(c.get("t")), {}
+        serial = re.match(r"\s*\[(인사|부고|신년사|포토|동정)", c.get("t") or "") or len(g) < 10
+        if not serial:
+            for x in g:
+                for n in index.get(x, ()):
+                    hits[n] = hits.get(n, 0) + 1
+        best = None
+        for n, same in hits.items():
+            o, og = kept[n]
+            if same * 2 / (len(g) + len(og)) >= SAME_STORY and abs(day_no(o) - day_no(c)) <= 3 and not different(o, c):
+                best = o
+                break
+        if best is not None:
+            have = {s.get("u") for s in best["src"]} | {s.get("n") for s in best["src"]}
+            best["src"] += [s for s in c.get("src", []) if s.get("u") not in have and s.get("n") not in have]
+            if not best.get("s") and c.get("s"):
+                best["s"] = c["s"]
+            merged += 1
+            continue
+        kept.append((c, g))
+        if not serial:
+            for x in g:
+                index.setdefault(x, []).append(len(kept) - 1)
+    return [c for c, _ in kept], merged
+
+
+def day_no(c):
+    try:
+        return datetime.date.fromisoformat(str(c.get("d0") or "")[:10]).toordinal()
+    except ValueError:
+        return 0
 
 
 def parse_rss_items(xml_bytes, default_src, hint_f, hint_sec, is_gnews=False, limit=25):
@@ -410,6 +484,12 @@ def main():
     has_semi = body.endswith(";")
     data = json.loads(body[:-1] if has_semi else body)
 
+    # 예비 실행: 오늘 자료와 채용공고가 이미 정상이면 아무것도 바꾸지 않는다
+    done = data.get("meta", {})
+    if os.environ.get("BACKUP_RUN") == "1" and str(done.get("built", ""))[:10] == TODAY and done.get("jobs_issue") == TODAY:
+        print("Already up to date today. Nothing to do.")
+        return 0
+
     existing = data.get("clusters", [])
     max_id = max((int(c.get("id", 0)) for c in existing if isinstance(c.get("id"), int)), default=4000)
 
@@ -457,13 +537,15 @@ def main():
         seen_titles.add(nt)
         added += 1
 
-    # Filter rolling 30-day window (always keep at least 600 newest items)
+    for c in existing:
+        relabel(c)
+    existing, merged = merge_same_story(existing)
     existing.sort(key=lambda x: str(x.get("d", "")), reverse=True)
-    recent = [c for c in existing if str(c.get("d0", "")) >= CUTOFF_DATE]
-    if len(recent) < 600:
-        recent = existing[:1500]
-    else:
-        recent = recent[:1500]
+    news_cut = (NOW - datetime.timedelta(days=NEWS_DAYS)).strftime("%Y-%m-%d")
+    recent = [c for c in existing if str(c.get("d0", "")) >= (CUTOFF_DATE if c.get("k") == "notice" else news_cut)][:MAX_ITEMS]
+    if len(recent) < 600:  # 수집이 며칠 막혀도 화면이 비지 않게 한다
+        recent = existing[:600]
+    print(f"  [OK] same stories merged: {merged}")
 
     # Safety validation before mutating
     if len(recent) < 300:
