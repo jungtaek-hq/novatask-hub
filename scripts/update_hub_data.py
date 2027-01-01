@@ -355,7 +355,7 @@ def fetch_retry(url, tries=5, timeout=20):
         except urllib.error.HTTPError:
             raise  # 키 오류 등 서버가 답한 경우는 다시 시도해도 같다
         except OSError as e:
-            print(f"  [WARN] ALIO try {n}/{tries}: {e}")
+            print(f"  [WARN] data.go.kr try {n}/{tries}: {e}")
             if n == tries:
                 raise
             time.sleep(5 * n)
@@ -477,6 +477,110 @@ def update_jobs(data):
     return True
 
 
+# ── 창업지원 공고 (K-Startup) 자동 추가 ─────────────────────────────
+# 출처: 공공데이터포털 "창업진흥원_K-Startup 조회서비스" (data.go.kr/data/15125364)
+# 잡알리오와 같은 인증키(DATA_GO_KR_KEY)를 쓴다. 조회에 실패하면 기존 목록을 그대로 둔다.
+KSTARTUP_API = "https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02"
+KSTARTUP_VIEW = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn="
+KSTARTUP_PAGE = 100
+KSTARTUP_MAX_PAGES = 5
+KSTARTUP_BUCKETS = ("su_dg", "su_nat", "su_jobs")
+KSTARTUP_CAPS = {"su_nat": 40, "su_jobs": 10}  # 대구·경북은 건수 제한 없음
+
+
+def fetch_kstartup_rows(key):
+    """모집 중인 공고 전체를 돌려준다. 중간에 하나라도 실패하면 예외를 던진다."""
+    key = urllib.parse.unquote(key.strip())
+    rows = []
+    for page in range(1, KSTARTUP_MAX_PAGES + 1):
+        qs = urllib.parse.urlencode({
+            "serviceKey": key, "returnType": "json", "page": page, "perPage": KSTARTUP_PAGE,
+            "cond[rcrt_prgs_yn::EQ]": "Y",
+        })
+        res = json.loads(fetch_retry(f"{KSTARTUP_API}?{qs}").decode("utf-8"))
+        got = res.get("data")
+        if not isinstance(got, list):
+            raise RuntimeError("K-Startup API: data 배열이 없음")
+        # 응답 모양이 {"item": {...}} 로 감싸진 경우도 허용
+        rows.extend(x["item"] if isinstance(x, dict) and isinstance(x.get("item"), dict) else x for x in got)
+        total = int(res.get("matchCount") or res.get("totalCount") or 0)
+        if not got or page * KSTARTUP_PAGE >= total:
+            return rows
+    print(f"  [WARN] K-Startup: only the first {KSTARTUP_MAX_PAGES} pages were read")
+    return rows
+
+
+def kstartup_item(row, listed=None):
+    """API 한 건을 허브의 창업지원 항목으로 바꾼다. 싣지 않을 공고는 None."""
+    if str(row.get("rcrt_prgs_yn") or "Y").strip().upper() != "Y":
+        return None
+    sn = str(row.get("pbanc_sn") or "").strip()
+    title = clean_text(row.get("biz_pbanc_nm") or row.get("intg_pbanc_biz_nm"))
+    deadline = ymd(row.get("pbanc_rcpt_end_dt"))
+    # 마감일이 없거나 오늘 이전이면 싣지 않는다 (추측해서 채우지 않음)
+    if not sn.isdigit() or not title or not deadline or deadline < TODAY:
+        return None
+    org = clean_text(row.get("pbanc_ntrp_nm"))
+    region = clean_text(row.get("supt_regin"))
+    field = clean_text(row.get("supt_biz_clsfc"))
+    target = clean_text(row.get("aply_trgt"))
+    career = clean_text(row.get("biz_enyy"))
+    begin = ymd(row.get("pbanc_rcpt_bgng_dt"))
+    if listed in KSTARTUP_BUCKETS:
+        section = listed
+    elif region.startswith(DG_REGIONS):
+        section = "su_dg"
+    else:
+        section = "su_nat"
+    return {
+        "src": "kstartup", "id": sn, "title": title, "url": KSTARTUP_VIEW + sn, "org": org,
+        "region": region, "field": field, "target": target,
+        "age": clean_text(row.get("biz_trgt_age")), "career": career,
+        "inst_type": clean_text(row.get("sprv_inst")),
+        "period": f"{begin} ~ {deadline}" if begin else "", "deadline": deadline,
+        "summary": " · ".join(x for x in (org, field, target and f"대상 {target}", region and f"지역 {region}") if x),
+        "section": section,
+    }
+
+
+def merge_kstartup(jobs, rows):
+    """창업지원 칸의 K-Startup 항목만 최신 목록으로 바꾼다. 새로 추가한 건수를 돌려준다."""
+    old = {str(j.get("id")): b for b in KSTARTUP_BUCKETS for j in jobs.get(b) or [] if j.get("src") == "kstartup"}
+    fresh = {}
+    for row in rows:
+        it = kstartup_item(row, old.get(str(row.get("pbanc_sn"))))
+        if it:
+            fresh[it["id"]] = it
+    if not fresh:
+        raise RuntimeError("K-Startup API returned no usable postings")
+    shown = set()
+    for b in KSTARTUP_BUCKETS:
+        mine = sorted((x for x in fresh.values() if x["section"] == b), key=lambda x: int(x["id"]), reverse=True)
+        mine = mine[:KSTARTUP_CAPS.get(b, len(mine))]
+        shown.update(x["id"] for x in mine)
+        others = [j for j in jobs.get(b) or [] if j.get("src") != "kstartup"]
+        jobs[b] = sorted(others + mine, key=lambda x: str(x.get("deadline") or "9999"))
+    print("  K-Startup shown:", {b: len(jobs[b]) for b in KSTARTUP_BUCKETS})
+    return len(shown - set(old))
+
+
+def update_startup(data):
+    """창업지원 공고를 갱신하고 성공 여부를 돌려준다."""
+    key = os.environ.get("DATA_GO_KR_KEY", "").strip()
+    if not key:
+        print("::warning::DATA_GO_KR_KEY 가 없어 새 창업공고를 추가하지 못했습니다.")
+        return False
+    try:
+        rows = fetch_kstartup_rows(key)
+        added = merge_kstartup(data.setdefault("jobs", {}), rows)
+    except Exception as e:
+        msg = str(e).replace(key, "***").replace(urllib.parse.quote(key, safe=""), "***")
+        print(f"::warning::창업공고 갱신 실패, 기존 목록 유지: {type(e).__name__}: {msg}")
+        return False
+    print(f"  [OK] K-Startup: fetched={len(rows)}, added={added}")
+    return True
+
+
 def main():
     repo_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     data_path = repo_root / "data" / "hub_data.js"
@@ -497,7 +601,7 @@ def main():
 
     # 예비 실행: 오늘 자료와 채용공고가 이미 정상이면 아무것도 바꾸지 않는다
     done = data.get("meta", {})
-    if os.environ.get("BACKUP_RUN") == "1" and str(done.get("built", ""))[:10] == TODAY and done.get("jobs_issue") == TODAY:
+    if os.environ.get("BACKUP_RUN") == "1" and str(done.get("built", ""))[:10] == TODAY and done.get("jobs_issue") == done.get("startup_issue") == TODAY:
         print("Already up to date today. Nothing to do.")
         return 0
 
@@ -566,6 +670,7 @@ def main():
     data["clusters"] = recent
 
     jobs_ok = update_jobs(data)
+    startup_ok = update_startup(data)
 
     # Prune expired jobs/lnotices safely (never empty a non-empty bucket)
     if isinstance(data.get("jobs"), dict):
@@ -589,6 +694,8 @@ def main():
     meta["built"] = NOW.strftime("%Y-%m-%dT%H:%M+09:00")
     if jobs_ok:  # 기준일은 채용공고를 실제로 확인한 날에만 바꾼다
         meta["jobs_issue"] = TODAY
+    if startup_ok:
+        meta["startup_issue"] = TODAY
     meta["items"] = max(int(meta.get("items", 0)), len(recent)) + added
 
     out_str = f"{prefix} {json.dumps(data, ensure_ascii=False)};\n"
