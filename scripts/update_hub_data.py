@@ -485,7 +485,7 @@ KSTARTUP_VIEW = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?sc
 KSTARTUP_PAGE = 100
 KSTARTUP_MAX_PAGES = 5
 KSTARTUP_BUCKETS = ("su_dg", "su_nat", "su_jobs")
-KSTARTUP_CAPS = {"su_nat": 40, "su_jobs": 10}  # 대구·경북은 건수 제한 없음
+KSTARTUP_CAPS = {"su_nat": 80, "su_jobs": 20}  # 대구·경북은 건수 제한 없음
 
 
 def fetch_kstartup_rows(key):
