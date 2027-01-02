@@ -11,13 +11,13 @@ window.__FRONT__ = {
     figure: { value: "60.4%", label: "졸업 뒤 권역을 떠난 비율", ten: 6 }
   },
   // 구독 신청이 쌓이는 구글 신청서. letters 의 form 은 신청서 선택지와 글자까지 같아야 접수된다.
-  // form 이 없는 뉴스레터는 고를 수 없게 보인다. 신청서에 "창업 (매주 금요일)"을 더하면 창업에도 form 을 적는다.
+  // form 이 없는 뉴스레터는 고를 수 없게 보인다. 신청서 문구를 바꾸면 여기도 함께 바꾼다.
   form: { url: "https://docs.google.com/forms/d/e/1FAIpQLSeN2uApPxECMH4AzosyBpKb_sMGwSRSlUR6NuXzFb3Wr03itA/formResponse", email: "entry.384996911", name: "entry.398577649", letter: "entry.200315066", agree: "entry.594979912" },
   letters: [
-    { id: "boot", form: "KNU 부트캠프 (매주 월요일)", name: "로봇·AI 부트캠프", when: "매주 월", text: "로봇 교육과 지역 로봇 사업 소식", issue: "05호 · 12월 28일", link: "bootcamp/index.html", action: "지난 호 보기" },
-    { id: "jobs", form: "채용·취업 브리프 (매주 화·목요일)", name: "채용·취업 브리프", when: "매주 화·목", text: "마감이 가까운 연구·기술직 공고", issue: "최근 호 12월 31일" },
+    { id: "boot", form: "로봇.AI 부트캠프 (월요일)", name: "로봇·AI 부트캠프", when: "매주 월", text: "로봇 교육과 지역 로봇 사업 소식", issue: "05호 · 12월 28일", link: "bootcamp/index.html", action: "지난 호 보기" },
+    { id: "jobs", form: "채용.취업 브리프 (매주 화.목요일)", name: "채용·취업 브리프", when: "매주 화·목", text: "마감이 가까운 연구·기술직 공고", issue: "최근 호 12월 31일" },
     { id: "policy", form: "대학정책 브리핑 (매주 수요일)", name: "대학정책 브리핑", when: "매주 수", text: "앵커(구 RISE)·글로컬 정책과 정부사업", issue: "최근 호 12월 30일" },
-    { id: "uniq", form: "UNIQ 대학경쟁력 (매월 15일)", name: "UNIQ 대학경쟁력", when: "목요일", text: "세계 순위와 분야별 대학 경쟁력", issue: "첫 호 1월 7일" },
-    { id: "startup", name: "창업", when: "금요일", text: "창업 지원사업과 마감 일정", issue: "첫 호 1월 8일" }
+    { id: "uniq", form: "UNIQ 대학경쟁력 (매주 목요일)", name: "UNIQ 대학경쟁력", when: "매주 목", text: "세계 순위와 분야별 대학 경쟁력", issue: "첫 호 1월 7일" },
+    { id: "startup", form: "창업 (매주 금요일)", name: "창업", when: "매주 금", text: "창업 지원사업과 마감 일정", issue: "첫 호 1월 8일" }
   ]
 };
