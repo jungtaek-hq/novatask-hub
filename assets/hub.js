@@ -278,7 +278,8 @@
   const GROUP = Object.fromEntries(GROUPS);
   const POSTS = [...BOARD.posts].sort(byDate);
   const fullDate = d => `${d.slice(0, 4)}년 ${md(d)}`;
-  const postMeta = x => `<span class="tag">${GROUP[x.group]}</span><span class="meta">${fullDate(x.date)}</span>`;
+  const AUTHOR = "jtchoe"; // 리뷰 게시판의 글쓴이는 항상 같다
+  const postMeta = x => `<span class="tag">${GROUP[x.group]}</span><span class="meta">${fullDate(x.date)}</span><span class="meta">글 ${AUTHOR}</span>`;
 
   const postList = list => list.map(p => `<article><div class="post-meta">${postMeta(p)}</div><div><h2 class="serif"><a href="#review-${p.id}">${esc(p.title)}</a></h2><p>${esc(p.summary)}</p></div></article>`).join("");
 
