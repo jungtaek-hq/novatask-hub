@@ -17,14 +17,7 @@
   const SORTS = [["new", "최신순"], ["hot", "많이 보도된 순"]];
   const RANK_FIELDS = { robot: ["robot"], ai: ["ai"], mobility: ["automotive", "transportation"], space: ["aerospace"], bio: ["pharmacology"], medlife: ["bioengineering"] };
   const RANK_NAME = { robot: "로봇공학", ai: "인공지능", automotive: "자동차공학", transportation: "교통공학", aerospace: "항공우주공학", pharmacology: "약리학", bioengineering: "의공학" };
-  const UNIV_KO = {
-    "Ajou University": "아주대", "Catholic University of Korea": "가톨릭대", "Chonbuk National University": "전북대", "Chonnam National University": "전남대",
-    "Chung-Ang University": "중앙대", "Chungnam National University": "충남대", "Dankook University": "단국대", "Ewha Womans University": "이화여대",
-    "Hanyang University": "한양대", "Inha University": "인하대", "Kongju National University": "공주대", "Konkuk University": "건국대", "Korea University": "고려대",
-    "Kyung Hee University": "경희대", "Kyungpook National University": "경북대", "Pohang University of Science and Technology": "POSTECH", "Pusan National University": "부산대",
-    "Sejong University": "세종대", "Seoul National University": "서울대", "Sungkyunkwan University": "성균관대", "University of Incheon": "인천대", "University of Seoul": "서울시립대",
-    "University of Ulsan": "울산대", "Wonkwang University": "원광대", "Yeungnam University": "영남대", "Yonsei University": "연세대"
-  };
+  const UNIV_KO = window.__UNIV__.ko;
   const ME = D.meta.target_univ;
   const PAGE = 30, RANK_PAGE = 20, DAY = 864e5;
 
@@ -170,8 +163,7 @@
   }
 
   function letterCards() {
-    const groups = Object.fromEntries(D.subscribe.groups.map(g => [g.id, g.url]));
-    return FRONT.letters.map(l => `<article><span class="meta">${esc(l.when)}</span><h3 class="serif">${esc(l.name)}</h3><p>${esc(l.text)}</p><span class="meta">${esc(l.issue)}</span>${link(l.subscribe ? groups[l.subscribe] : l.link, esc(l.action || "구독 신청"))}</article>`).join("");
+    return FRONT.letters.map(l => `<article><span class="meta">${esc(l.when)}</span><h3 class="serif">${esc(l.name)}</h3><p>${esc(l.text)}</p><span class="meta">${esc(l.issue)}</span>${link(l.link || (l.form ? `#subscribe-${l.id}` : "#hub-biz-biz"), esc(l.action || (l.form ? "구독 신청" : "창업 공고 보기")))}</article>`).join("");
   }
 
   const letterBadge = name => {
@@ -310,6 +302,47 @@
       : '<div class="empty"><b>자료를 준비하고 있습니다</b></div>');
   }
 
+  /* ── 무료 구독 신청 ── */
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function drawJoin(id) {
+    const all = !FRONT.letters.some(l => l.id === id && l.form);
+    $("join").innerHTML = `<fieldset class="pick"><legend>1. 받을 뉴스레터</legend>
+        ${FRONT.letters.map(l => `<label${l.form ? "" : ' class="off"'}><input type="checkbox" name="letter" value="${l.id}"${!l.form ? " disabled" : all || l.id === id ? " checked" : ""}><span class="day">${esc(l.when)}</span><span><b class="serif">${esc(l.name)}</b><span>${esc(l.text)}</span></span><span class="meta">${l.form ? esc(l.issue) : "신청 준비 중"}</span></label>`).join("")}
+        <p class="error" id="letterError" role="alert" hidden>뉴스레터를 하나 이상 골라 주세요.</p></fieldset>
+      <div class="who"><h2>2. 받을 주소</h2>
+        <label for="email">이메일</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" aria-describedby="emailError"><p class="error" id="emailError" role="alert" hidden>이메일 주소를 확인해 주세요.</p>
+        <label for="name">이름 <span>(선택)</span></label><input id="name" autocomplete="name">
+        <label class="agree"><input type="checkbox" id="agree"><span>개인정보 수집·이용에 동의합니다</span></label>
+        <p class="error" id="agreeError" role="alert" hidden>동의하셔야 뉴스레터를 보내 드릴 수 있습니다.</p>
+        <ul class="terms"><li><b>항목</b>이메일, 이름(선택), 받을 뉴스레터</li><li><b>목적</b>뉴스레터 발송과 구독 관리</li><li><b>보관</b>구독을 해지할 때까지</li></ul><p class="meta">동의하지 않으실 수 있으며, 이 경우 뉴스레터를 보내 드릴 수 없습니다.</p>
+        <button class="btn dark" type="submit">무료로 구독하기</button><p class="error" id="sendError" role="alert" hidden>보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>
+        <p class="meta">메일 아래 수신거부 링크로 언제든 해지할 수 있습니다. <a href="privacy.html">개인정보 처리방침</a></p></div>`;
+  }
+  $("join").addEventListener("submit", async e => {
+    e.preventDefault();
+    const ids = [...document.querySelectorAll("[name=letter]:checked")].map(x => x.value), picked = FRONT.letters.filter(l => ids.includes(l.id)), mail = $("email").value.trim();
+    const bad = [["letterError", !ids.length, "join"], ["emailError", !EMAIL.test(mail), "email"], ["agreeError", !$("agree").checked, "agree"]];
+    bad.forEach(([k, no]) => { $(k).hidden = !no; });
+    $("email").setAttribute("aria-invalid", String(bad[1][1]));
+    const first = bad.find(x => x[1]);
+    if (first) { (first[2] === "join" ? document.querySelector("[name=letter]") : $(first[2])).focus(); return; }
+    const F = FRONT.form, body = new URLSearchParams([[F.email, mail], [F.name, $("name").value.trim()], [F.agree, "동의합니다"]]), go = e.target.querySelector("[type=submit]");
+    picked.forEach(l => body.append(F.letter, l.form));
+    go.disabled = true;
+    go.textContent = "보내는 중";
+    try {
+      await fetch(F.url, { method: "POST", mode: "no-cors", body });
+    } catch {
+      go.disabled = false;
+      go.textContent = "무료로 구독하기";
+      $("sendError").hidden = false;
+      return;
+    }
+    $("join").innerHTML = `<div class="done" tabindex="-1" role="status"><h2 class="serif">구독 신청을 받았습니다</h2><p>${esc(mail)} 주소로 아래 뉴스레터를 보내 드립니다.</p><ul>${picked.map(l => `<li><span class="day">${esc(l.when)}</span><b>${esc(l.name)}</b></li>`).join("")}</ul><p class="meta">첫 메일이 보이지 않으면 스팸함을 확인해 주세요.</p><a class="btn dark" href="#hub">정보허브 보기</a></div>`;
+    $("join").firstChild.focus();
+    window.scrollTo(0, 0);
+  });
+
   /* ── 움직임 ── */
   const go = change => {
     Object.assign(S, change, { shown: S.type === "rank" || change.type === "rank" ? RANK_PAGE : PAGE });
@@ -350,10 +383,10 @@
   $("menuBtn").addEventListener("click", () => $("menuBtn").setAttribute("aria-expanded", String($("nav").classList.toggle("open"))));
   $("nav").addEventListener("click", e => { if (e.target.closest("a")) closeMenu(); });
 
-  const PAGES = ["letters", "intl", "review", "library"];
+  const PAGES = ["letters", "intl", "subscribe", "review", "library"];
   let last = "";
   function route() {
-    const h = location.hash, view = h.startsWith("#hub") ? "hub" : h.startsWith("#review") ? "review" : PAGES.includes(h.slice(1)) ? h.slice(1) : "home";
+    const h = location.hash, view = h.startsWith("#hub") ? "hub" : h.startsWith("#review") ? "review" : h.startsWith("#subscribe") ? "subscribe" : PAGES.includes(h.slice(1)) ? h.slice(1) : "home";
     if (h === "#main") return;
     for (const v of ["home", "hub", ...PAGES]) $(v).hidden = v !== view;
     if (view === "hub") {
@@ -365,6 +398,7 @@
     const tab = view === "hub" && S.topic === "biz" ? "startup" : view;
     document.querySelectorAll("[data-view]").forEach(a => a.dataset.view === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     if (view === "review") drawReview(h.slice(8));
+    if (view === "subscribe") drawJoin(h.slice(11));
     // 같은 화면 안에서 거르기만 할 때는 읽던 자리를 지킨다
     const place = view === "review" && POSTS.some(x => x.id === h.slice(8)) ? h : view;
     if (place !== last) window.scrollTo(0, 0);
@@ -377,6 +411,7 @@
   $("letterList").innerHTML = letterCards();
   drawHome();
   drawFiles();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   window.addEventListener("hashchange", route);
   route();
 })();

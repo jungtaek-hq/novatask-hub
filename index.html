@@ -21,7 +21,7 @@
     <div class="wrap head-top">
       <a class="logo" href="#home">nova<i>/</i>task</a>
       <span class="head-date" id="date"></span>
-      <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeN2uApPxECMH4AzosyBpKb_sMGwSRSlUR6NuXzFb3Wr03itA/viewform?usp=pp_url&amp;entry.200315066=KNU%20%EB%B6%80%ED%8A%B8%EC%BA%A0%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%EC%9B%94%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=%EC%B1%84%EC%9A%A9%C2%B7%EC%B7%A8%EC%97%85%20%EB%B8%8C%EB%A6%AC%ED%94%84%20%28%EB%A7%A4%EC%A3%BC%20%ED%99%94%C2%B7%EB%AA%A9%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=%EB%8C%80%ED%95%99%EC%A0%95%EC%B1%85%20%EB%B8%8C%EB%A6%AC%ED%95%91%20%28%EB%A7%A4%EC%A3%BC%20%EC%88%98%EC%9A%94%EC%9D%BC%29&amp;entry.200315066=UNIQ%20%EB%8C%80%ED%95%99%EA%B2%BD%EC%9F%81%EB%A0%A5%20%28%EB%A7%A4%EC%9B%94%2015%EC%9D%BC%29" target="_blank" rel="noopener">무료 구독</a>
+      <a class="btn" href="#subscribe">무료 구독</a>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav">
         <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       </button>
@@ -101,6 +101,11 @@
       </div>
     </div>
 
+    <div id="subscribe" hidden>
+      <div class="wrap page-title"><h1 class="serif">무료 구독</h1><p>받고 싶은 뉴스레터를 고르면 아침 8시에 메일로 보냅니다</p></div>
+      <div class="wrap"><form class="join" id="join" novalidate></form></div>
+    </div>
+
     <div id="review" hidden></div>
 
     <div id="library" hidden>
@@ -122,6 +127,7 @@
   </footer>
 
   <script src="data/hub_data.js"></script>
+  <script src="data/univ.js"></script>
   <script src="data/front.js"></script>
   <script src="data/board.js"></script>
   <script src="assets/hub.js"></script>
