@@ -283,13 +283,14 @@
   const postList = list => list.map(p => `<article><div class="post-meta">${postMeta(p)}</div><div><h2 class="serif"><a href="#review-${p.id}">${esc(p.title)}</a></h2><p>${esc(p.summary)}</p></div></article>`).join("");
 
   /* 본문은 문단 배열이다. "## "로 시작하면 소제목, "- "로 시작하면 목록 한 줄로 보인다. */
-  const bodyHtml = lines => lines.map(l => l.startsWith("## ") ? `<h2>${esc(l.slice(3))}</h2>` : l.startsWith("- ") ? `<li>${esc(l.slice(2))}</li>` : `<p>${esc(l)}</p>`).join("").replace(/(<li>.*?<\/li>)(?!<li>)/g, "$1</ul>").replace(/(^|<\/p>|<\/h2>|<\/ul>)<li>/g, "$1<ul><li>");
+  const rich = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const bodyHtml = lines => lines.map(l => l.startsWith("## ") ? `<h2>${rich(l.slice(3))}</h2>` : l.startsWith("- ") ? `<li>${rich(l.slice(2))}</li>` : `<p>${rich(l)}</p>`).join("").replace(/(<li>.*?<\/li>)(?!<li>)/g, "$1</ul>").replace(/(^|<\/p>|<\/h2>|<\/ul>)<li>/g, "$1<ul><li>");
 
   function drawReview(key) {
     const i = POSTS.findIndex(x => x.id === key), x = POSTS[i];
     if (x) {
       const near = [["다음 글", POSTS[i - 1]], ["이전 글", POSTS[i + 1]]].filter(n => n[1]);
-      $("review").innerHTML = `<article class="wrap post"><a class="back" href="#review">글 목록</a><div class="post-meta">${postMeta(x)}</div><h1 class="serif">${esc(x.title)}</h1><p class="post-lead">${esc(x.summary)}</p><div class="post-body">${bodyHtml(x.body)}</div>${x.sources && x.sources.length ? `<div class="post-source"><b>출처</b>${x.sources.map(s => link(s.u, esc(s.n))).join("")}</div>` : ""}<nav class="near" aria-label="다른 글">${near.map(([t, n]) => `<a href="#review-${n.id}"><span class="meta">${t}</span>${esc(n.title)}</a>`).join("")}</nav></article>`;
+      $("review").innerHTML = `<article class="wrap post"><a class="back" href="#review">글 목록</a><div class="post-meta">${postMeta(x)}</div><h1 class="serif">${esc(x.title)}</h1><p class="post-lead">${esc(x.summary)}</p><div class="post-body">${bodyHtml(x.body)}</div>${x.sources && x.sources.length ? `<div class="post-source"><b>출처</b>${x.sources.map(s => link(s.u, esc(s.n))).join("")}</div>` : ""}${x.note ? `<p class="source end">${esc(x.note)}</p>` : ""}${near.length ? `<nav class="near" aria-label="다른 글">${near.map(([t, n]) => `<a href="#review-${n.id}"><span class="meta">${t}</span>${esc(n.title)}</a>`).join("")}</nav>` : ""}</article>`;
       return;
     }
     const g = GROUP[key] ? key : "all", list = POSTS.filter(p => g === "all" || p.group === g);
