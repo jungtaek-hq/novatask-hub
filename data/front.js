@@ -14,10 +14,10 @@ window.__FRONT__ = {
   // form 이 없는 뉴스레터는 고를 수 없게 보인다. 신청서 문구를 바꾸면 여기도 함께 바꾼다.
   form: { url: "https://docs.google.com/forms/d/e/1FAIpQLSeN2uApPxECMH4AzosyBpKb_sMGwSRSlUR6NuXzFb3Wr03itA/formResponse", email: "entry.384996911", name: "entry.398577649", letter: "entry.200315066", agree: "entry.594979912" },
   letters: [
-    { id: "boot", form: "로봇.AI 부트캠프 (월요일)", name: "로봇·AI 부트캠프", when: "매주 월", text: "로봇 교육과 지역 로봇 사업 소식", issue: "05호 · 12월 28일", link: "bootcamp/index.html", action: "지난 호 보기" },
-    { id: "jobs", form: "채용.취업 브리프 (매주 화.목요일)", name: "채용·취업 브리프", when: "매주 화·목", text: "마감이 가까운 연구·기술직 공고", issue: "최근 호 12월 31일" },
-    { id: "policy", form: "대학정책 브리핑 (매주 수요일)", name: "대학정책 브리핑", when: "매주 수", text: "앵커(구 RISE)·글로컬 정책과 정부사업", issue: "최근 호 12월 30일" },
-    { id: "uniq", form: "UNIQ 대학경쟁력 (매주 목요일)", name: "UNIQ 대학경쟁력", when: "매주 목", text: "세계 순위와 분야별 대학 경쟁력", issue: "첫 호 1월 7일" },
-    { id: "startup", form: "창업 (매주 금요일)", name: "창업", when: "매주 금", text: "창업 지원사업과 마감 일정", issue: "첫 호 1월 8일" }
+    { id: "boot", form: "로봇.AI 부트캠프 (월요일)", name: "로봇·AI 부트캠프", when: "매주 월", text: "로봇 교육과 지역 로봇 사업 소식" },
+    { id: "jobs", form: "채용.취업 브리프 (매주 화.목요일)", name: "채용·취업 브리프", when: "매주 화·목", text: "마감이 가까운 연구·기술직 공고" },
+    { id: "policy", form: "대학정책 브리핑 (매주 수요일)", name: "대학정책 브리핑", when: "매주 수", text: "앵커(구 RISE)·글로컬 정책과 정부사업" },
+    { id: "uniq", form: "UNIQ 대학경쟁력 (매주 목요일)", name: "UNIQ 대학경쟁력", when: "매주 목", text: "세계 순위와 분야별 대학 경쟁력", first: "2027-01-07" },
+    { id: "startup", form: "창업 (매주 금요일)", name: "창업", when: "매주 금", text: "창업 지원사업과 마감 일정", first: "2027-01-08" }
   ]
 };

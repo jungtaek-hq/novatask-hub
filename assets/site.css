@@ -98,7 +98,30 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .letters article:last-child { padding-right: 0; }
 .letters h3 { font-size: 17px; line-height: 1.4; }
 .letters p { font-size: 14px; line-height: 1.55; color: var(--body); }
-.letters a { margin-top: auto; padding-top: 8px; font-size: 14px; font-weight: 600; color: var(--gold-ink); }
+.letters .acts { display: flex; gap: 16px; margin-top: auto; padding-top: 8px; }
+.letters a { font-size: 14px; font-weight: 600; color: var(--gold-ink); white-space: nowrap; }
+
+/* 뉴스레터 지난 호 */
+.letter-view { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; padding-top: 32px; }
+.letter-view aside h2 { padding-bottom: 10px; border-bottom: 2px solid var(--ink); font-size: 15px; }
+.letter-view .past a[aria-current] { box-shadow: inset 3px 0 var(--gold); padding-left: 14px; }
+.issue { max-width: 800px; }
+.issue h2 { margin: 8px 0 14px; font-size: 32px; line-height: 1.38; text-wrap: balance; }
+.issue section { margin-top: 32px; }
+.issue h3 { padding-bottom: 8px; border-bottom: 2px solid var(--ink); font-size: 17px; }
+.issue section > p { margin-top: 12px; font-size: 16px; line-height: 1.8; }
+.issue li { display: flex; justify-content: space-between; gap: 24px; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+.issue li b { font-size: 16px; line-height: 1.5; }
+.issue .plain b { font-weight: 400; line-height: 1.7; }
+.issue li p { margin-top: 3px; font-size: 15px; line-height: 1.65; color: var(--body); }
+.issue .due { flex: none; padding-top: 2px; font-size: 14px; font-weight: 600; }
+.issue .due.over { font-weight: 400; color: var(--muted); }
+.figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 20px; }
+.figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; }
+.figures dd { margin: 0; font-size: 22px; font-weight: 700; }
+.figures dt { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.issue .source { margin-top: 28px; }
+.issue-join { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: 16px 20px; background: var(--panel); }
 
 /* 정보허브 */
 .brief-band { background: var(--panel); border-bottom: 1px solid var(--rule); }
@@ -332,6 +355,14 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 }
 
 @media (max-width: 860px) {
+  .letter-view { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 22px; }
+  .letter-view aside { order: 1; }
+  .issue h2 { font-size: 25px; }
+  .issue li { flex-direction: column; gap: 4px; }
+  .figures { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rule); }
+  .figures div { flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .figures dd { flex: none; font-size: 18px; }
+  .issue-join { flex-direction: column; align-items: flex-start; gap: 12px; }
   .tabs { gap: 20px; overflow-x: auto; scrollbar-width: none; }
   .boot-lead { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .boot-lead h2 { font-size: 25px; }

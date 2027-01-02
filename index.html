@@ -85,7 +85,13 @@
         <h1 class="serif">뉴스레터</h1>
         <p>요일마다 다른 주제로 아침 8시에 보냅니다. 모두 무료입니다.</p>
       </div>
-      <div class="wrap"><div class="letters" id="letterList"></div></div>
+      <div class="wrap">
+        <nav class="tabs" id="letterTabs" aria-label="뉴스레터 종류"></nav>
+        <div class="letter-view">
+          <aside><h2>지난 호</h2><ul class="past" id="letterPast"></ul></aside>
+          <article class="issue" id="letterIssue"></article>
+        </div>
+      </div>
     </div>
 
     <div id="intl" hidden>
@@ -129,6 +135,8 @@
   <script src="data/hub_data.js"></script>
   <script src="data/univ.js"></script>
   <script src="data/front.js"></script>
+  <script src="data/bootcamp.js"></script>
+  <script src="data/letters.js"></script>
   <script src="data/board.js"></script>
   <script src="assets/hub.js"></script>
 </body>

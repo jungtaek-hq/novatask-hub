@@ -162,13 +162,51 @@
       }).join("");
   }
 
+  /* 뉴스레터 지난 호: 부트캠프는 data/bootcamp.js, 나머지는 data/letters.js 에서 읽어 같은 한 페이지로 보인다 */
+  const ISSUES = [
+    ...((window.__BOOTCAMP__ || {}).issues || []).map(x => ({
+      letter: "boot", date: x.date.slice(0, 10), no: x.vol.replace(/^\d+년 /, ""), title: x.title, lead: x.excerpt,
+      sections: [["꼭 볼 것", x.checklist], ["주간 일정", x.schedule], ["산학, 인턴, 공모전", x.opportunities]].filter(([, a]) => a.length).map(([name, a]) => ({ name, items: a.map(t => [t]) })),
+      note: [x.insightTitle, x.insightBody], source: x.source.replace(/^출처: /, "")
+    })),
+    ...(window.__LETTERS__ || [])
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const issuesOf = id => ISSUES.filter(x => x.letter === id);
+  const dayOf = iso => `${md(iso)}(${"일월화수목금토"[new Date(iso + "T00:00:00Z").getUTCDay()]})`;
+  const issueNo = x => `${x.no ? x.no + " · " : ""}${dayOf(x.date)}`;
+
   function letterCards() {
-    return FRONT.letters.map(l => `<article><span class="meta">${esc(l.when)}</span><h3 class="serif">${esc(l.name)}</h3><p>${esc(l.text)}</p><span class="meta">${esc(l.issue)}</span>${link(l.link || (l.form ? `#subscribe-${l.id}` : "#hub-biz-biz"), esc(l.action || (l.form ? "구독 신청" : "창업 공고 보기")))}</article>`).join("");
+    return FRONT.letters.map(l => {
+      const x = issuesOf(l.id)[0];
+      return `<article><span class="meta">${esc(l.when)}</span><h3 class="serif">${esc(l.name)}</h3><p>${esc(l.text)}</p><span class="meta">${x ? `최근 호 ${md(x.date)}` : `첫 호 ${md(l.first)}`}</span><div class="acts">${x ? link(`#letters-${l.id}`, "지난 호 보기") : ""}${link(`#subscribe-${l.id}`, "구독 신청")}</div></article>`;
+    }).join("");
   }
 
+  function drawLetters(rest) {
+    const [, id, date] = rest.match(/^-([a-z]+)(?:-(\d{4}-\d{2}-\d{2}))?$/) || [];
+    const l = FRONT.letters.find(x => x.id === id) || FRONT.letters.find(x => x.id === (ISSUES[0] || {}).letter) || FRONT.letters[0];
+    const all = issuesOf(l.id), i = Math.max(0, all.findIndex(x => x.date === date)), x = all[i];
+    $("letterTabs").innerHTML = FRONT.letters.map(t => `<a href="#letters-${t.id}"${t === l ? ' aria-current="true"' : ""}>${esc(t.name)}<span>${issuesOf(t.id).length || ""}</span></a>`).join("");
+    const tabs = $("letterTabs"), on = tabs.querySelector("[aria-current]");
+    tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - 18;
+    $("letterPast").innerHTML = all.map(p => `<li><a href="#letters-${l.id}-${p.date}"${p === x ? ' aria-current="true"' : ""}><span class="meta">${issueNo(p)}</span><b>${esc(p.title)}</b></a></li>`).join("") || '<li class="meta">아직 발행한 호가 없습니다.</li>';
+    const join = `<div class="issue-join"><p><b>${esc(l.name)}</b> ${esc(l.when)} 아침 8시에 메일로 보냅니다.</p>${link(`#subscribe-${l.id}`, "무료 구독", "btn dark")}</div>`;
+    if (!x) { $("letterIssue").innerHTML = `<h2 class="serif">첫 호는 ${dayOf(l.first)}에 발행합니다</h2><p class="post-lead">${esc(l.text)}을 정리해 보냅니다. 발행한 뒤에는 이곳에서 지난 호를 볼 수 있습니다.</p>${join}`; return; }
+    const item = ([t, d, due, url]) => `<li><div><b>${url ? link(url, esc(t)) : esc(t)}</b>${d ? `<p>${esc(d)}</p>` : ""}</div>${due ? `<span class="due${due < today ? " over" : ""}">${md(due)} ${due < today ? "접수 마감" : "마감"}</span>` : ""}</li>`;
+    const near = [["이전 호", all[i + 1]], ["다음 호", all[i - 1]]].filter(n => n[1]);
+    $("letterIssue").innerHTML = `<span class="tag">${issueNo(x)}</span><h2 class="serif">${esc(x.title)}</h2><p class="post-lead">${esc(x.lead)}</p>
+      ${x.figures ? `<dl class="figures">${x.figures.map(([v, k]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+      ${x.sections.map(s => `<section><h3>${esc(s.name)}</h3><ul${l.id === "boot" ? ' class="plain"' : ""}>${s.items.map(item).join("")}</ul></section>`).join("")}
+      ${x.note ? `<section><h3>${esc(x.note[0])}</h3><p>${esc(x.note[1])}</p></section>` : ""}
+      <p class="source">출처: ${esc(x.source)}. 발행본에서 핵심만 간추렸습니다. 접수 전에 원문을 확인하세요.</p>${join}
+      <nav class="near" aria-label="다른 호">${near.map(([t, n]) => `<a href="#letters-${l.id}-${n.date}"><span class="meta">${t}</span>${esc(n.title)}</a>`).join("")}</nav>`;
+  }
+
+  // 허브 기사에 붙는 '부트캠프 12.14 호 수록' 표시. 그 호가 보관함에 있으면 바로 연다
   const letterBadge = name => {
-    const label = `${esc(name.replace("Bootcamp", "부트캠프"))} 호 수록`;
-    return /^Bootcamp/.test(name) ? link("bootcamp/index.html", label, "badge") : `<span class="badge">${label}</span>`;
+    const label = `${esc(name.replace("Bootcamp", "부트캠프"))} 호 수록`, [, m, d] = name.match(/(\d+)\.(\d+)$/) || [];
+    const x = /^Bootcamp/.test(name) && issuesOf("boot").find(i => i.date.slice(5) === `${m}-${d}`);
+    return x ? link(`#letters-boot-${x.date}`, label, "badge") : `<span class="badge">${label}</span>`;
   };
 
   function itemHtml(x) {
@@ -386,7 +424,7 @@
   const PAGES = ["letters", "intl", "subscribe", "review", "library"];
   let last = "";
   function route() {
-    const h = location.hash, view = h.startsWith("#hub") ? "hub" : h.startsWith("#review") ? "review" : h.startsWith("#subscribe") ? "subscribe" : PAGES.includes(h.slice(1)) ? h.slice(1) : "home";
+    const h = location.hash, view = h.startsWith("#hub") ? "hub" : h.startsWith("#review") ? "review" : h.startsWith("#subscribe") ? "subscribe" : h.startsWith("#letters") ? "letters" : PAGES.includes(h.slice(1)) ? h.slice(1) : "home";
     if (h === "#main") return;
     for (const v of ["home", "hub", ...PAGES]) $(v).hidden = v !== view;
     if (view === "hub") {
@@ -398,9 +436,10 @@
     const tab = view === "hub" && S.topic === "biz" ? "startup" : view;
     document.querySelectorAll("[data-view]").forEach(a => a.dataset.view === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     if (view === "review") drawReview(h.slice(8));
+    if (view === "letters") drawLetters(h.slice(8));
     if (view === "subscribe") drawJoin(h.slice(11));
     // 같은 화면 안에서 거르기만 할 때는 읽던 자리를 지킨다
-    const place = view === "review" && POSTS.some(x => x.id === h.slice(8)) ? h : view;
+    const place = view === "letters" ? h : view === "review" && POSTS.some(x => x.id === h.slice(8)) ? h : view;
     if (place !== last) window.scrollTo(0, 0);
     last = place;
   }
@@ -408,7 +447,6 @@
   const t = new Date(today + "T00:00:00Z");
   $("date").textContent = `${t.getUTCFullYear()}년 ${md(today)} ${"일월화수목금토"[t.getUTCDay()]}요일 · 자료 ${md(built)} ${D.meta.built.slice(11, 16)} 갱신`;
   $("briefBand").innerHTML = `<div class="wrap">${secHead("오늘의 주제별 브리핑", "주제마다 한 건을 골랐습니다")}${briefing()}</div>`;
-  $("letterList").innerHTML = letterCards();
   drawHome();
   drawFiles();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
