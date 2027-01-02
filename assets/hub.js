@@ -175,10 +175,12 @@
   const dayOf = iso => `${md(iso)}(${"일월화수목금토"[new Date(iso + "T00:00:00Z").getUTCDay()]})`;
   const issueNo = x => `${x.no ? x.no + " · " : ""}${dayOf(x.date)}`;
 
+  const latest = l => { const x = issuesOf(l.id)[0]; return x ? `최근 호 ${md(x.date)}` : `첫 호 ${md(l.first)}`; };
+
   function letterCards() {
     return FRONT.letters.map(l => {
       const x = issuesOf(l.id)[0];
-      return `<article><span class="meta">${esc(l.when)}</span><h3 class="serif">${esc(l.name)}</h3><p>${esc(l.text)}</p><span class="meta">${x ? `최근 호 ${md(x.date)}` : `첫 호 ${md(l.first)}`}</span><div class="acts">${x ? link(`#letters-${l.id}`, "지난 호 보기") : ""}${link(`#subscribe-${l.id}`, "구독 신청")}</div></article>`;
+      return `<article><span class="meta">${esc(l.when)}</span><h3 class="serif">${esc(l.name)}</h3><p>${esc(l.text)}</p><span class="meta">${latest(l)}</span><div class="acts">${x ? link(`#letters-${l.id}`, "지난 호 보기") : ""}${link(`#subscribe-${l.id}`, "구독 신청")}</div></article>`;
     }).join("");
   }
 
@@ -345,7 +347,7 @@
   function drawJoin(id) {
     const all = !FRONT.letters.some(l => l.id === id && l.form);
     $("join").innerHTML = `<fieldset class="pick"><legend>1. 받을 뉴스레터</legend>
-        ${FRONT.letters.map(l => `<label${l.form ? "" : ' class="off"'}><input type="checkbox" name="letter" value="${l.id}"${!l.form ? " disabled" : all || l.id === id ? " checked" : ""}><span class="day">${esc(l.when)}</span><span><b class="serif">${esc(l.name)}</b><span>${esc(l.text)}</span></span><span class="meta">${l.form ? esc(l.issue) : "신청 준비 중"}</span></label>`).join("")}
+        ${FRONT.letters.map(l => `<label${l.form ? "" : ' class="off"'}><input type="checkbox" name="letter" value="${l.id}"${!l.form ? " disabled" : all || l.id === id ? " checked" : ""}><span class="day">${esc(l.when)}</span><span><b class="serif">${esc(l.name)}</b><span>${esc(l.text)}</span></span><span class="meta">${l.form ? latest(l) : "신청 준비 중"}</span></label>`).join("")}
         <p class="error" id="letterError" role="alert" hidden>뉴스레터를 하나 이상 골라 주세요.</p></fieldset>
       <div class="who"><h2>2. 받을 주소</h2>
         <label for="email">이메일</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" aria-describedby="emailError"><p class="error" id="emailError" role="alert" hidden>이메일 주소를 확인해 주세요.</p>
