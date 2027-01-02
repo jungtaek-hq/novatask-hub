@@ -10,7 +10,7 @@ hub = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hub)
 
 
-def row(sn, title, org="가나공사", region="서울", emp="정규직", ncs="경영.회계.사무", end="20991231"):
+def row(sn, title, org="가나기술공사", region="서울", emp="정규직", ncs="경영.회계.사무", end="20991231"):
     return {"recrutPblntSn": sn, "recrutPbancTtl": title, "instNm": org, "workRgnNmLst": region,
             "hireTypeNmLst": emp, "ncsCdNmLst": ncs, "pbancBgngYmd": "20261226", "pbancEndYmd": end}
 
@@ -33,6 +33,18 @@ class AlioTest(unittest.TestCase):
         self.assertIsNone(self.section(5, "행정직 경력 채용"))
         self.assertIsNone(self.section(6, "신입 채용", end="20200101"))
 
+    def test_public_institutions_stay_except_named(self):
+        self.assertIsNone(self.section(1, "청년인턴(업무지원/감염관리실, 총무인사팀) 채용 공고", org="경북대학교치과병원", region="대구"))
+        self.assertIsNone(self.section(2, "전쟁기념사업회 2026-4차 직원 채용 공고", org="전쟁기념사업회", ncs="정보통신"))
+        self.assertEqual(self.section(3, "체험형 청년인턴 신규채용 공고", org="한국토지주택공사", region="대구"), "stu_gen_dg")
+        self.assertEqual(self.section(4, "사무직 신입 채용", org="한국수자원공사"), "stu_gen_nat")
+
+    def test_unfit_listed_posting_is_removed(self):
+        jobs = {"stu_gen_dg": [{"src": "alio", "id": "1", "title": "직원 채용", "org": "전쟁기념사업회"},
+                               {"src": "hibrain", "id": "2", "title": "직원 채용", "org": "x"}]}
+        self.assertEqual(hub.drop_unfit_jobs(jobs), 1)
+        self.assertEqual([j["id"] for j in jobs["stu_gen_dg"]], ["2"])
+
     def test_item_shape(self):
         it = hub.alio_item(row(308058, "직원 채용", region="서울,대구", emp="무기계약직,비정규직"))
         self.assertEqual(it["region"], "대구 외 1")
@@ -52,7 +64,7 @@ class AlioTest(unittest.TestCase):
 
     def test_listed_posting_stays_until_deadline(self):
         jobs = {"stu_adv_nat": [{"src": "alio", "id": "5", "section": "stu_adv_nat"}]}
-        hub.merge_alio(jobs, [row(5, "행정직 경력 채용")])
+        hub.merge_alio(jobs, [row(5, "설비 경력 채용")])
         self.assertEqual([j["id"] for j in jobs["stu_adv_nat"]], ["5"])
 
     def test_national_cap_prefers_newest(self):

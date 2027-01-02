@@ -1,5 +1,5 @@
 // nova/task 서비스워커 (Info-Hub v3, 2026-12-24b)
-const C = "novahub-v3-20261228", PAGES = ["./", "./index.html", "./data/hub_data.js", "./uniq.html", "./bootcamp/index.html", "./bootcamp/knu-robot.jpg", "./bootcamp/knu-bootcamp-logo.png"];
+const C = "novahub-v4-20270103", PAGES = ["./", "./index.html", "./data/hub_data.js", "./data/front.js", "./data/board.js", "./assets/site.css", "./assets/hub.js", "./assets/fonts/Pretendard-Regular.subset.woff2", "./assets/fonts/Pretendard-SemiBold.subset.woff2", "./assets/fonts/Pretendard-Bold.subset.woff2", "./uniq.html", "./bootcamp/index.html", "./bootcamp/knu-robot.jpg", "./bootcamp/knu-bootcamp-logo.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(PAGES).catch(() => {}))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

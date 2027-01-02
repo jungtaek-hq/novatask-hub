@@ -26,7 +26,7 @@ CUTOFF_DATE = (NOW - datetime.timedelta(days=30)).strftime("%Y-%m-%d")
 EXPIRE_CUTOFF = (NOW - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 
 SAME_STORY = 0.62   # 제목이 이만큼 겹치면 같은 사건으로 본다
-NEWS_DAYS = 14      # 뉴스는 14일, 공고와 채용 기사는 30일 보관한다
+KEEP_DAYS = 30      # 뉴스와 마감일이 없는 공고·채용은 30일, 마감일이 있으면 마감일까지 싣는다 (2027-01-02 결정)
 MAX_ITEMS = 4000
 
 UA = "Mozilla/5.0 (compatible; NovaTaskHubBot/3.0; +https://novatask.co.kr)"
@@ -71,8 +71,9 @@ BOOT_KW = ["부트캠프", "첨단산업 인재", "단기 집중교육", "ROS2",
 JOB_KW = ["채용", "구인", "인턴", "연구원 모집", "교수 초빙", "직원 모집", "신입사원", "경력직", "연수생 모집", "현장실습"]
 # 대학 입학 모집과 이미 끝난 일의 보도는 채용이나 사업공고가 아니다 (2027-01-01)
 ADMISSION_KW = ["정시", "수시", "입시", "신입생", "편입", "모집단위", "모집요강", "원서접수", "원서 접수", "경쟁률", "계약학과", "모집정지", "모집 중단", "수험생", "입학"]
-NOTICE_KW = ["모집", "공고", "공모", "지원사업", "채용", "접수", "참여기업"]
-DONE_KW = ["선정돼", "선정됐", "에 선정", "기관 선정", "대학 선정", "수상", "표창", "성료", "마무리", "업무협약", "MOU", "체결", "개최", "성과공유회", "수료식"]
+# "전주공고"(학교)·"인공고관절"·"항공모빌리티"·"공모금액"을 공고·공모로 잘못 읽지 않게 앞뒤 글자를 본다
+NOTICE_RE = re.compile(r"모집|접수|공채|초빙|까지 신청|(?:^|[\s」’'\])]|모집|채용|재|통합|수정|연장|대회|사업|계획|결과|신청|과제|추가|지원)공고|(?<![항가-힣])공모(?!금액|전|주)|신규과제 공모")
+DONE_KW = ["선정돼", "선정됐", "에 선정", "기관 선정", "대학 선정", "수상", "표창", "성료", "마무리", "업무협약", "MOU", "체결", "개최", "성과공유회", "수료식", "삭제", "급감", "급증", "증가", "시사", "포착", "선정결과", "면접", "맞손"]
 INDUSTRY_KW = ["기업", "스타트업", "투자 유치", "투자유치", "수주", "양산", "출시", "매출", "상장", "공급 계약", "MOU", "협약"]
 STARTUP_KW = ["창업", "예비창업", "초기창업", "액셀러레이팅", "스타트업 모집", "TIPS", "K-Startup"]
 INTERN_KW = ["현장실습", "인턴", "인턴십", "체험형", "연수생"]
@@ -137,57 +138,132 @@ def has_kw(text, kws):
     return False
 
 
+TOPICS = ["robot", "ai", "mobility", "space", "bio", "medlife", "university", "biz"]
+SOURCE_HINT = {name: (hf, hs) for name, _, hf, hs in DIRECT_FEEDS}
+# 제목만으로 분야를 정하므로 전문지에서 자주 쓰는 낱말을 보탠다
+TITLE_KW = {
+    "robot": ["옵티머스", "보스턴다이내믹스", "보스턴 다이내믹스"],
+    "ai": ["엔비디아", "챗봇", "코파일럿", "딥시크", "허깅페이스", "파운데이션 모델", "언어모델", "오픈 모델", "추론 모델", "AX"],
+    "space": ["나로호", "스페이스X", "인공위성"],
+    "medlife": ["디지털헬스", "의료기기", "바이오헬스"],
+}
+# 일상어와 겹치는 낱말은 이 표현이 제목에 있으면 분야로 보지 않는다
+NOT_FIELD = {"space": ["항공권", "항공료", "저가항공", "항공사", "항공대", "대한항공", "아시아나", "제주항공", "티웨이", "진에어"], "medlife": ["병원비", "동물병원", "병원장 취임"], "ai": ["AI 이슈트렌드"]}
+UNIV_TITLE_KW = [w for w in UNIV_KW if w != "앵커"] + ["앵커사업", "ANCHOR", "대입", "전문대", "국교위", "국가교육위", "학령인구", "총장", "학사", "석사", "박사", "학술", "교양교육", "대졸", "유학생"]
+UNIV_NAME = re.compile(r"(?<![가-힣])[가-힣]{1,8}대(?:학교)?(?=[\s,·‘'“\"\[(….:/]|$)")
+NOT_UNIV = re.compile(r"(?:시|세|확|최|군|우|상|절|현|지|휴|초|침|무|기|반|증|연|토|거|일|부|고|막|극|중|방|등|청|쌍|\d)대$")
+STARTUP_TITLE_KW = STARTUP_KW + ["스타트업", "벤처", "액셀러레이터"]
+INDUSTRY_TITLE_KW = ["투자 유치", "투자유치", "수주", "양산", "매출", "상장", "공급 계약", "중소기업", "참여기업", "지원사업", "산업계", "합작"]
+# 소식이 아닌 글(신년사·인사·기고·서평·사진)과 분야와 무관한 정치 기사는 싣지 않는다
+SKIP_TAG = re.compile(r"[\[<【(][^\]>】)]*(신년사|인사|부고|부음|동정|포토|사설|기고|칼럼|시론|기자수첩|신간|서평|서가|책꽂이|메디톡|특징주|카드뉴스|운세|이슈트렌드|건강 ?365|종목|애프터마켓)[^\]>】)]*[\]>】)]")
+SKIP_KW = ["신년사", "별세", "상한가", "특징주", "배당", "이혼", "수감", "모델로 발탁", "새 모델로"]
+POLITICS_KW = ["검찰", "탄핵", "특검", "필리버스터", "민주당", "국민의힘", "총선", "대선", "지방선거", "선거 후보", "공소청", "규탄"]
+COUNCIL = re.compile(r"(?:시|도|구|군)의원|(?:시|도|구|군)의회|의원 대표발의|5분 발언")
+
+
+def skip_story(title):
+    """싣지 않을 기사인지 제목으로 판단한다."""
+    return bool(SKIP_TAG.search(title) or COUNCIL.search(title)) or has_kw(title, SKIP_KW) or has_kw(title, POLITICS_KW)
+
+
+def is_university(title):
+    title = title.replace("검찰총장", "")
+    return has_kw(title, UNIV_TITLE_KW) or any(not NOT_UNIV.search(re.sub("학교$", "", m)) for m in UNIV_NAME.findall(title))
+
+
 def classify(title, summary, hint_f, hint_sec, source_name):
-    text = f"{title} {summary or ''}"
-    fields = list(dict.fromkeys(hint_f))
+    """주제(rows)와 유형(k, jb)을 정한다. 주제는 제목에 드러난 것만 인정한다.
+
+    전문지·검색어가 준 분야(hint)는 요약에라도 그 분야 낱말이 있을 때만 쓴다.
+    rows 가 비면 허브의 어느 주제에도 맞지 않는 기사이므로 싣지 않는다.
+    """
+    fields = []
     for fk, kws in FIELD_KW.items():
-        if fk not in fields and has_kw(text, kws):
+        words = [w for w in kws if w != "진단"] + TITLE_KW.get(fk, [])  # "경영진단"처럼 뜻이 넓은 낱말은 뺀다
+        if has_kw(title, NOT_FIELD.get(fk, [])):
+            continue
+        if has_kw(title, words) or (fk in hint_f and has_kw(summary or "", words)):
             fields.append(fk)
 
-    secs = list(dict.fromkeys(hint_sec))
-    if "university" not in secs and has_kw(text, UNIV_KW):
-        secs.append("university")
-    if has_kw(text, BOOT_KW):
-        if "bootcamp" not in secs:
-            secs.append("bootcamp")
-    elif "bootcamp" in secs:  # 검색어에 걸렸어도 내용이 부트캠프가 아니면 뺀다
-        secs.remove("bootcamp")
+    secs = ["university"] if is_university(title) else []
+    if has_kw(title, BOOT_KW):
+        secs.append("bootcamp")
     closed = has_kw(title, ADMISSION_KW) or has_kw(title, DONE_KW)
-    is_job = (has_kw(title, JOB_KW) and not closed) or (source_name in ("공공기관 채용(ALIO)",) and has_kw(text, JOB_KW))
-    if "jobs" not in secs and is_job:
+    is_notice = source_name in ("기업마당", "K-Startup") or (bool(NOTICE_RE.search(title)) and not closed)
+    is_job = is_notice and has_kw(title, JOB_KW)  # "채용률 하락" 같은 동향 기사는 뉴스다
+    if is_job:
         secs.append("jobs")
 
-    is_notice = source_name in ("기업마당", "K-Startup", "공공기관 채용(ALIO)") or (has_kw(title, NOTICE_KW) and not closed)
-    k = "notice" if is_notice else "news"
-    jb = 1 if is_job else 0
-
-    rows = ["general"]
-    for fk in fields:
-        if fk not in rows:
-            rows.append(fk)
-    if "university" in secs and "university" not in rows:
+    rows = list(fields)
+    if "university" in secs:
         rows.append("university")
-    if "bootcamp" in secs and "bootcamp" not in rows:
-        rows.append("bootcamp")
-    if is_job:
-        rows.append("jobs_adv" if fields else "jobs_gen")
-    if has_kw(text, INDUSTRY_KW) and "industry" not in rows:
-        rows.append("industry")
-    if has_kw(text, STARTUP_KW) and "startup" not in rows:
-        rows.append("startup")
-    if has_kw(text, INTERN_KW) and "intern" not in rows:
-        rows.append("intern")
+    if has_kw(title, STARTUP_TITLE_KW) or (has_kw(title, INDUSTRY_TITLE_KW) and (fields or is_notice)):
+        rows.append("biz")
+    return fields, secs, rows, "notice" if is_notice else "news", 1 if is_job else 0
 
-    return fields, secs, rows, k, jb
+
+SENTENCE_END = re.compile(r"(?<=[다요음됨함임])[.](?=[\s”’\"'가-힣\[(A-Z0-9]|$)[”’\"']?")
+
+
+def tidy_summary(s):
+    """요약을 문장이 끝나는 곳에서 맺는다. 첫 문장도 다 들어오지 않으면 낱말 단위로 자르고 …를 붙인다."""
+    s = clean_text(s)
+    s = re.sub(r"^\s*[\[(【][^\])】]{0,40}[\])】]\s*", "", s)  # "[○○신문 아무개 기자]" 머리말
+    s = re.sub(r"^[가-힣]{2,4} 기자\s*[=·]?\s*", "", s)
+    s = re.sub(r"(?<=[다요][.])(?=[가-힣A-Z0-9\[(])", " ", s)  # "했다.이번" → "했다. 이번"
+    if len(s) < 16:
+        return None
+    ends = [m.end() for m in SENTENCE_END.finditer(s[:200])]
+    if ends and ends[-1] >= 30:
+        return s[:ends[-1]].strip()
+    if s.endswith("…"):
+        return s
+    return s[:180].rsplit(" ", 1)[0].rstrip(" ,.·") + "…"
+
+
+TITLE_DEADLINE = re.compile(r"(?:(\d{4})년 ?)?(\d{1,2})월 ?(\d{1,2})일 ?(?:까지|마감)")
+
+
+def title_deadline(title, d0):
+    """제목에 적힌 마감일("1월 18일까지 신청"). 없으면 빈 문자열."""
+    m = TITLE_DEADLINE.search(title)
+    if not m:
+        return ""
+    try:
+        seen = datetime.date.fromisoformat(d0)
+        end = datetime.date(int(m.group(1) or seen.year), int(m.group(2)), int(m.group(3)))
+        if not m.group(1) and (seen - end).days > 180:  # 12월 기사의 "1월"은 이듬해다
+            end = end.replace(year=end.year + 1)
+        return end.isoformat()
+    except ValueError:
+        return ""
 
 
 def relabel(c):
-    """이미 실린 기사에도 지금 분류 기준을 적용한다. 뉴스레터에서 옮긴 항목(lt)은 사람이 고른 것이라 두고 간다."""
-    if c.get("lt"):
-        return
+    """이미 실린 기사에도 지금 분류 기준을 적용한다. 계속 실을 기사인지 돌려준다.
+
+    뉴스레터에서 옮긴 항목(lt)은 사람이 고른 것이라 빼지 않는다.
+    """
+    title = c.get("t", "")
     src = (c.get("src") or [{}])[0].get("n", "")
-    fields, secs, rows, k, jb = classify(c.get("t", ""), c.get("s"), c.get("f") or [], [s for s in c.get("sec") or [] if s != "jobs"], src)
+    hint_f, hint_sec = SOURCE_HINT.get(src, ([], []))
+    fields, secs, rows, k, jb = classify(title, c.get("s"), hint_f, hint_sec, src)
+    c["s"] = tidy_summary(c.get("s"))
+    if c.get("lt"):
+        c["f"] = fields or c.get("f") or []
+        c["r"] = rows or [x for x in c.get("r") or [] if x in TOPICS] or c["f"] or ["university"]
+        return True
     c.update(f=fields, sec=secs, r=rows, k=k, jb=jb)
+    c.pop("dl", None)
+    if k == "notice":
+        if has_kw(title, SERVICE_KW + ADMIN_KW + STAFF_KW):  # 병원·행정 직원 모집
+            return False
+        dl = title_deadline(title, str(c.get("d0") or ""))
+        if dl:
+            c["dl"] = dl
+            if dl < TODAY:
+                return False
+    return bool(rows) and not skip_story(title)
 
 
 def grams(title):
@@ -290,11 +366,11 @@ def parse_rss_items(xml_bytes, default_src, hint_f, hint_sec, is_gnews=False, li
         if d0 < CUTOFF_DATE or d0 > (NOW + datetime.timedelta(days=2)).strftime("%Y-%m-%d"):
             continue
 
-        summary = desc[:180] if desc and len(desc) > 15 else None
+        summary = tidy_summary(desc)
         fields, secs, rows, k, jb = classify(title, summary, hint_f, hint_sec, src_name)
 
-        # For general broad feeds (전자신문/헬로티), keep only relevant domain items
-        if not hint_f and not hint_sec and not fields and not secs and "startup" not in rows:
+        # 어느 주제에도 맞지 않거나 소식이 아닌 글은 싣지 않는다
+        if not rows or skip_story(title):
             continue
 
         items.append({
@@ -312,17 +388,12 @@ def parse_rss_items(xml_bytes, default_src, hint_f, hint_sec, is_gnews=False, li
     return items
 
 
-def prune_expired(items, min_keep=1):
-    if not isinstance(items, list):
-        return items
-    active = []
-    for it in items:
-        dl = str(it.get("deadline") or "")
-        m = re.search(r"(\d{4}-\d{2}-\d{2})", dl)
-        if m and m.group(1) < EXPIRE_CUTOFF:
-            continue
-        active.append(it)
-    return active if len(active) >= min_keep else items
+def prune_expired(items):
+    """마감일이 지난 항목을 뺀다. 마감일을 읽을 수 없는 항목은 그대로 둔다."""
+    def open_(it):
+        m = re.search(r"\d{4}-\d{2}-\d{2}", str(it.get("deadline") or ""))
+        return not m or m.group(0) >= EXPIRE_CUTOFF
+    return [it for it in items if open_(it)]
 
 
 # ── 공공기관 채용공고 (잡알리오) 자동 추가 ─────────────────────────────
@@ -399,6 +470,61 @@ def ymd(v):
     return "-".join(m.groups()) if m else ""
 
 
+# 언론 검색에 걸린 병원·행정 직원 모집 글을 거르는 낱말. 공공기관 공고는 잡알리오에서 따로 받는다
+ADMIN_KW = ["총무", "인사팀", "일반행정", "행정직", "행정원", "행정인턴", "행정보조", "사무원", "사무직", "사무보조", "사무운영", "업무지원", "경영지원", "회계", "비서", "상담", "변호사", "기록물", "사회복지",
+            "냉난방원", "제설", "정비원", "순찰원", "생산보조", "보조원", "모니터링단", "보상일반", "보상전문", "시설운영직"]
+STAFF_KW = ["임기제공무원", "대체근로자", "임시직원", "업무지원직", "청년인턴직", "의료인력", "의료요원", "대체인력", "보건직", "병원] 전문계약직"]
+# 공사·공공기관 공고는 행정직도 싣고, 아래 기관과 부서만 뺀다 (2027-01-03)
+SKIP_ORG = ["전쟁기념사업회"]
+SKIP_JOB = ["총무인사팀"]
+
+
+def job_fits(title, org):
+    """허브에 실을 채용공고인지 본다. 이미 실린 공고에도 날마다 같은 기준을 적용한다."""
+    body = title.replace(org, " ") if org else title
+    return not (org in SKIP_ORG or has_kw(body, SERVICE_KW + SKIP_JOB))
+
+
+EN_FIELD = {"robot": r"robot|autonomy|slam", "ai": r"\bai\b|\bml\b|llm|machine learning|deep learning|computer vision|\bnlp\b|\bnpu\b|data scien|반도체", "mobility": r"autonomous|self-driving|vehicle|automotive", "bio": r"biolog|pharma|drug", "medlife": r"medical|clinical|health"}
+
+
+def posting_topics(j, bucket):
+    """공고·채용 한 건의 주제. 제목과 기관 이름으로 정하고, 뉴스레터에서 옮긴 것은 적힌 분야를 함께 본다."""
+    text = f"{j.get('title', '')} {j.get('org', '')}"
+    out = []
+    for fk, kws in FIELD_KW.items():
+        kws = [w for w in kws if w not in ("병원", "진단")]
+        if has_kw(text, kws) or re.search(EN_FIELD.get(fk, r"$^"), j.get("title", ""), re.I):
+            out.append(fk)
+    if bucket == CO_BUCKET and "seoulrobotics" == j.get("co") or j.get("co") == "bear-robotics":
+        out.append("robot")
+    if re.search(r"대학|앵커|KAIST|GIST|POSTECH", text):
+        out.append("university")
+    if bucket.startswith("su_") or j.get("startup") or bucket == CO_BUCKET or j.get("gk") == "funding":
+        out.append("biz")
+    return [t for t in TOPICS if t in out]
+
+
+def mark_topics(data):
+    for b, items in (data.get("jobs") or {}).items():
+        for j in items or []:
+            j["r"] = posting_topics(j, b)
+            if b == CO_BUCKET:
+                j["foreign"] = j.get("co") not in CO_DOMESTIC
+    for j in data.get("lnotices") or []:
+        j["r"] = posting_topics(j, "")
+
+
+def drop_unfit_jobs(jobs):
+    """잡알리오 목록에서 분야와 무관한 공고를 뺀다. 뺀 건수를 돌려준다."""
+    n = 0
+    for b in ALIO_BUCKETS:
+        kept = [j for j in jobs.get(b) or [] if j.get("src") != "alio" or job_fits(j.get("title", ""), j.get("org", ""))]
+        n += len(jobs.get(b) or []) - len(kept)
+        jobs[b] = kept
+    return n
+
+
 def alio_item(row, listed=None):
     """API 한 건을 허브의 채용 항목으로 바꾼다. 싣지 않을 공고는 None.
 
@@ -420,10 +546,10 @@ def alio_item(row, listed=None):
     body = title.replace(org, " ")  # 기관명의 "연구원"이 직무로 잡히지 않게 한다
     # 여러 직무를 묶어 뽑는 공고는 기술직이 일부 섞여 있어도 첨단 분야로 보지 않는다
     tech = has_kw(body, TECH_KW) or (len(ncs) <= 2 and bool(TECH_NCS & set(ncs)))
+    if not job_fits(title, org):
+        return None
     if listed in ALIO_BUCKETS:
         section = listed
-    elif has_kw(body, SERVICE_KW):
-        return None
     elif has_kw(body, RESEARCH_KW):
         section = f"staff_{area}"
     elif tech:
@@ -660,7 +786,7 @@ CO_URL = {
 }
 CO_BUCKET = "co_kr"
 CO_ROW = {"id": "jobs_co", "label": "외국계·기술기업", "group": "취·창업", "jobs": [CO_BUCKET]}
-CO_DAYS = 180      # 게시한 지 오래된 공고는 이미 채용이 끝났을 수 있어 싣지 않는다
+CO_DAYS = KEEP_DAYS      # 게시한 지 오래된 공고는 이미 채용이 끝났을 수 있어 싣지 않는다
 CO_PER_COMPANY = 12
 CO_CAPS = {"coupang": 5}  # 공고가 수백 건인 기업이 목록을 덮지 않게 한다
 CO_ROBOT = {"seoulrobotics", "bear-robotics"}
@@ -760,7 +886,7 @@ def update_companies(data):
 
 
 def drop_saramin(data):
-    """사람인 공고는 게재 허락을 확인할 때까지 싣지 않는다 (2027-01-01 교수님 지시). 뺀 건수를 돌려준다."""
+    """사람인 공고는 게재 허락을 확인할 때까지 싣지 않는다 (2027-01-01 기준). 뺀 건수를 돌려준다."""
     def ok(j):
         return not (isinstance(j, dict) and (j.get("site") == "사람인" or "saramin.co.kr" in json.dumps(j).lower()))
     lists = [(data.get("jobs") or {}, k) for k in data.get("jobs") or {}] + [(data, "lnotices"), (data, "clusters")]
@@ -771,6 +897,14 @@ def drop_saramin(data):
             dropped += len(box[k]) - len(kept)
             box[k] = kept
     return dropped
+
+
+def tidy_clusters(items):
+    """분류를 다시 매기고, 무관한 글을 빼고, 같은 사건을 묶고, 30일 안의 것만 남긴다."""
+    kept = [c for c in items if relabel(c)]
+    out, merged = merge_same_story(kept)
+    out.sort(key=lambda x: str(x.get("d", "")), reverse=True)
+    return [c for c in out if str(c.get("d0", "")) >= CUTOFF_DATE][:MAX_ITEMS], merged, len(items) - len(kept)
 
 
 def main():
@@ -844,15 +978,8 @@ def main():
         seen_titles.add(nt)
         added += 1
 
-    for c in existing:
-        relabel(c)
-    existing, merged = merge_same_story(existing)
-    existing.sort(key=lambda x: str(x.get("d", "")), reverse=True)
-    news_cut = (NOW - datetime.timedelta(days=NEWS_DAYS)).strftime("%Y-%m-%d")
-    recent = [c for c in existing if str(c.get("d0", "")) >= (CUTOFF_DATE if c.get("k") == "notice" else news_cut)][:MAX_ITEMS]
-    if len(recent) < 600:  # 수집이 며칠 막혀도 화면이 비지 않게 한다
-        recent = existing[:600]
-    print(f"  [OK] same stories merged: {merged}")
+    recent, merged, dropped = tidy_clusters(existing)
+    print(f"  [OK] same stories merged: {merged}, off-topic dropped: {dropped}")
 
     # Safety validation before mutating
     if len(recent) < 300:
@@ -866,14 +993,15 @@ def main():
     update_companies(data)
     print(f"  Saramin postings removed: {drop_saramin(data)}")
 
-    # Prune expired jobs/lnotices safely (never empty a non-empty bucket)
-    if isinstance(data.get("jobs"), dict):
-        for k, v in list(data["jobs"].items()):
-            if isinstance(v, list) and v:
-                data["jobs"][k] = prune_expired(v, min_keep=1)
+    jobs = data.get("jobs")
+    if isinstance(jobs, dict):
+        print(f"  Off-topic postings removed: {drop_unfit_jobs(jobs)}")
+        for k, v in jobs.items():
+            if isinstance(v, list):
+                jobs[k] = prune_expired(v)
     if isinstance(data.get("lnotices"), list) and data["lnotices"]:
         # Deduplicate lnotices by title while pruning expired
-        pruned_ln = prune_expired(data["lnotices"], min_keep=3)
+        pruned_ln = prune_expired(data["lnotices"])
         seen_ln = set()
         dedup_ln = []
         for x in pruned_ln:
@@ -882,6 +1010,8 @@ def main():
                 seen_ln.add(kt)
                 dedup_ln.append(x)
         data["lnotices"] = dedup_ln
+
+    mark_topics(data)
 
     # Update meta
     meta = data.setdefault("meta", {})
